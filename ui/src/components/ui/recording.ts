@@ -319,6 +319,7 @@ async function startCodecSession(canvas: HTMLCanvasElement, o: RecordOptions): P
   return {
     watch: 0,
     async stop() {
+      const stoppedAt = (performance.now() - t0) / 1000;
       untap();
       window.clearInterval(audioTimer);
       try {
@@ -328,6 +329,16 @@ async function startCodecSession(canvas: HTMLCanvasElement, o: RecordOptions): P
           audio.close();
         }
         while (busy) await wait(10);
+        // One last frame at the moment of stopping, so the picture lasts as long as the sound.
+        if (!error && stoppedAt - (last - t0) / 1000 > 1 / o.fps) {
+          await new Promise<void>((resolve) => {
+            const untapLast = addFrameTap(() => {
+              untapLast();
+              video.add(stoppedAt, 1 / o.fps).catch((err: Error) => (error = err)).finally(resolve);
+            });
+            window.setTimeout(resolve, 3000);
+          });
+        }
         video.close();
         if (error) throw error;
         await output.finalize();

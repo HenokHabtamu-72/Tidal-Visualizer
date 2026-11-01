@@ -34,6 +34,10 @@ export class AudioField {
   changes = 0;
   texture: THREE.DataTexture | null = null;
 
+  /** Histogram of the landscape channel, for the automatic relief gain. */
+  private hist = new Uint32Array(256);
+  private gain = 1;
+  private gainDirty = true;
   private texData: Uint8Array = new Uint8Array(0);
   private texRows = 0;
   private factor = 1;
@@ -60,11 +64,43 @@ export class AudioField {
     return this.cols > 0;
   }
 
+  /**
+   * How much to lift this layer's relief so it uses the full height, like a MIDI file normalised
+   * on load: a quiet track (a soft pad on a Send) stands as tall as the master. From the 95th
+   * percentile of the landscape heard so far; between 0.8× and 3.5×.
+   */
+  get reliefGain(): number {
+    if (!this.gainDirty) return this.gain;
+    this.gainDirty = false;
+    let total = 0;
+    for (let v = 6; v < 256; v++) total += this.hist[v];
+    if (total < BANDS * 4) return (this.gain = 1);
+    let acc = 0;
+    let p95 = 255;
+    for (let v = 6; v < 256; v++) {
+      acc += this.hist[v];
+      if (acc >= total * 0.95) {
+        p95 = v;
+        break;
+      }
+    }
+    this.gain = Math.min(3.5, Math.max(0.8, 0.8 / (p95 / 255)));
+    return this.gain;
+  }
+
+  private countColumn(c: number) {
+    const row = c * COLUMN_BYTES;
+    for (let b = 0; b < BANDS; b++) this.hist[this.data[row + b * 4]]++;
+    this.gainDirty = true;
+  }
+
   /** Replaces everything (a full field from the plug-in). */
   setAll(cols: number, rows: Uint8Array, onsets: number[], extent: number) {
     this.reserve(Math.max(cols, 1), false);
     this.data.fill(0);
     this.data.set(rows.subarray(0, cols * COLUMN_BYTES));
+    this.hist.fill(0);
+    for (let c = 0; c < cols; c++) this.countColumn(c);
     this.cols = cols;
     this.extent = Math.max(extent, cols / COLS_PER_SEC);
     this.setOnsets(onsets);
@@ -80,6 +116,7 @@ export class AudioField {
     columns.forEach((c, i) => {
       if (c < 0) return;
       this.data.set(rows.subarray(offset + i * COLUMN_BYTES, offset + (i + 1) * COLUMN_BYTES), c * COLUMN_BYTES);
+      this.countColumn(c);
       if (!grew) this.uploadRow(c);
     });
     this.cols = Math.max(this.cols, last + 1);
@@ -121,6 +158,8 @@ export class AudioField {
     this.extent = 0;
     this.liveHead = -1;
     this.data.fill(0);
+    this.hist.fill(0);
+    this.gainDirty = true;
     this.setOnsets([]);
     this.rebuildTexture();
     this.changes++;

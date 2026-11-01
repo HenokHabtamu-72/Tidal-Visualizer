@@ -10,7 +10,7 @@ import { advanceFrame, frame } from '../../lib/visualization/viewState';
 import { beatAt, envelopeAt } from '../../lib/audio/rhythm';
 import { saveBlob, timestampedName } from '../../lib/export/capture';
 import { capturedBassAt, masterBass } from '../../lib/bridge/link';
-import { setMaxTextureSize } from '../../lib/visualization/audioField';
+import { allFields, setMaxTextureSize } from '../../lib/visualization/audioField';
 import { QUALITY, qualityLevel, useSessionStore, useVibe } from '../../store/sessionStore';
 import { MAX_LAYERS } from '../../types';
 import { Atmosphere } from './Atmosphere';
@@ -140,7 +140,7 @@ export function Scene({ fixedDpr, paused = false }: { fixedDpr?: number; paused?
         setMaxTextureSize(state.gl.capabilities.maxTextureSize);
         useSessionStore.getState().setAutoLevel(startingQuality(state.gl.getContext()));
         // Dev-only handles for inspecting the app from the console.
-        if (import.meta.env.DEV) Object.assign(window, { __tidal: state, __store: useSessionStore, __engine: engine });
+        if (import.meta.env.DEV) Object.assign(window, { __tidal: state, __store: useSessionStore, __engine: engine, __fields: allFields });
       }}
     >
       <color attach="background" args={[vibe.sky[1]]} />

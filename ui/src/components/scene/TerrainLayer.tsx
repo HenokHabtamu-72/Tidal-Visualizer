@@ -255,8 +255,10 @@ export function TerrainLayer({ index }: { index: number }) {
   const labelAt = useMemo(() => carrier(shape, amount, W / 2, D / 2, W, D), [shape, amount]);
   const fogDensity = fogDensityFor(fog, vibe.haze, layoutFit(arrangement, count, spacing));
   const pulses = material.uniforms.uPulses.value as Float32Array;
+  /** Eased automatic relief gain of an audio layer (a growing capture changes it gradually). */
+  const gainRef = useRef(1);
 
-  useFrame(() => {
+  useFrame((_, dt) => {
     const s = useSessionStore.getState();
     const v = s.layers[index].visual;
     const st = s.settings;
@@ -309,7 +311,12 @@ export function TerrainLayer({ index }: { index: number }) {
     u.uBlur.value = Math.max(0.05, (frame.viewSpan * 1.4) / segX);
     u.uAmbientTime.value = frame.ambient[index];
 
-    const relief = st.terrainScale * v.displacement;
+    let relief = st.terrainScale * v.displacement;
+    if (isAudio && audioField) {
+      const target = audioField.reliefGain;
+      gainRef.current = s.rendering ? target : gainRef.current + (target - gainRef.current) * (1 - Math.exp(-Math.min(dt, 0.1) * 2));
+      relief *= gainRef.current;
+    }
     u.uRelief.value = 0.8 * relief;
     u.uSwell.value = 0.32 * relief * st.animation;
     u.uRipple.value = 0.2 * st.terrainScale * st.animation;

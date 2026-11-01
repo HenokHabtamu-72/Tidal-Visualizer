@@ -6,8 +6,8 @@ namespace tidal
 namespace
 {
     // Fixed level scale: kFloorDb → 0, kTopDb → 1 (after the tilt below).
-    constexpr float kFloorDb = -80.0f;
-    constexpr float kTopDb   = -10.0f;
+    constexpr float kFloorDb = -72.0f;
+    constexpr float kTopDb   = -8.0f;
     // dB per octave around 1 kHz, so the highs of a typical mix read next to its bass.
     constexpr float kTiltDbPerOctave = 1.5f;
     // Triangular band filters, ± this many semitones wide (bands are half a semitone apart).
@@ -21,8 +21,8 @@ namespace
 float SpectralAnalyzer::levelForDb (float db) noexcept
 {
     const auto v = clamp01 ((db - kFloorDb) / (kTopDb - kFloorDb));
-    // Steeper at the top: quiet partials stay low, loud ones become peaks.
-    return std::pow (v, 1.6f);
+    // Square law: the floor between partials stays low, loud partials become peaks.
+    return v * v;
 }
 
 void SpectralAnalyzer::prepare (double sampleRate)
@@ -233,7 +233,8 @@ void SpectralAnalyzer::computeFrame() noexcept
 
         out[b * 4 + 0] = toByte (tmp[(size_t) b]);
         out[b * 4 + 1] = toByte (tmp2[(size_t) b]);
-        out[b * 4 + 2] = toByte ((v - prevLevel[(size_t) b]) * 4.0f);
+        // Onset marks only where a band clearly jumps (a hit, a new note), not on every flicker.
+        out[b * 4 + 2] = toByte ((v - prevLevel[(size_t) b] - 0.04f) * 3.0f);
         out[b * 4 + 3] = toByte (trace);
     }
 

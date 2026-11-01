@@ -29,6 +29,8 @@ export class PlaybackEngine {
   private hostRunning = false;
   private hostAnchorT = 0;
   private hostAnchorPerf = 0;
+  /** The host's position while stopped, last time it was followed. */
+  private hostStoppedAt: number | null = null;
   private listeners = new Set<() => void>();
 
   private now() {
@@ -62,8 +64,20 @@ export class PlaybackEngine {
         // The DAW stopped: stay where it stopped, ready for the internal transport.
         this.anchorT = this.clampSong(this.lastHostTime());
         this.playing = false;
+        this.hostStoppedAt = info.time;
       }
       this.emit();
+      return;
+    }
+
+    // Stopped DAW: moving its playhead moves TIDAL's (unless TIDAL's own transport is playing).
+    if (!running && this.followHost && info.valid && !this.playing && this.manualTime === null) {
+      if (this.hostStoppedAt === null || Math.abs(info.time - this.hostStoppedAt) > 1e-3) {
+        this.hostStoppedAt = info.time;
+        this.anchorT = this.clampSong(info.time);
+        this.anchorPerf = receivedAt;
+        this.emit();
+      }
     }
   }
 

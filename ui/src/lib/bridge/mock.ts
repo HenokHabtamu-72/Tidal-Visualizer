@@ -162,6 +162,22 @@ function buildField(levelsAt: (t: number, out: Float32Array) => void, seconds: n
 
 const tmp = new Float32Array(BANDS);
 const partFields = new Map<string, MockField>();
+
+/** ?fields=real: fields made by the plug-in's own analyser (tidal_analyse) from real audio, in public/mock/. */
+async function preloadRealFields() {
+  if (params.get('fields') !== 'real') return;
+  const files: [string, string][] = [['main', 'mix'], ['send-drums', 'drums'], ['send-bass', 'bass'], ['send-keys', 'keys'], ['send-vocals', 'vocals']];
+  await Promise.all(
+    files.map(async ([key, name]) => {
+      const res = await fetch(`mock/${name}.tdlf`);
+      if (!res.ok) return;
+      const { json, blob } = parsePacket<FieldHeader>(await res.arrayBuffer());
+      partFields.set(key, { cols: json.cols, data: blob.slice(0, json.cols * COLUMN_BYTES), onsets: json.onsets });
+    }),
+  );
+}
+const realFields = preloadRealFields();
+
 function fieldFor(key: string): MockField | null {
   let f = partFields.get(key);
   if (f) return f;
@@ -403,6 +419,7 @@ export class MockBackend implements Backend {
   private async dispatch(name: string, a: unknown[]): Promise<unknown> {
     switch (name) {
       case 'tidal_init': {
+        await realFields;
         const init: InitData = {
           version: 'preview',
           platform: 'browser',
@@ -633,5 +650,3 @@ export class MockBackend implements Backend {
   }
 }
 
-// Keeps parsePacket referenced for tests that import the mock alone.
-export const _parse = parsePacket;

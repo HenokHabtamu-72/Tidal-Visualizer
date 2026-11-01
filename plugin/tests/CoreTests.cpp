@@ -128,7 +128,7 @@ static void testOnsets()
     });
 
     CHECK (times.size() == 8, "%d onsets for 8 hits", (int) times.size());
-    for (size_t k = 0; k < juce::jmin<size_t> (8, times.size()); ++k)
+    for (size_t k = 0; k < std::min<size_t> (8, times.size()); ++k)
         CHECK (std::abs (times[k] - (0.25 + (double) k * 0.5)) < 0.08, "onset %d at %.3f", (int) k, times[k]);
 }
 
