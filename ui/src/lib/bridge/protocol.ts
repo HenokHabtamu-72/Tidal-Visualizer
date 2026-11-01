@@ -105,6 +105,8 @@ export interface LivePacket {
   cinema: boolean;
   /** The full-screen window's page has started. */
   cinemaReady?: boolean;
+  /** Bumps when your artwork or logo changes. */
+  imagesVersion?: number;
   liveRecording: boolean;
   updates: LiveUpdate[];
 }
@@ -166,6 +168,9 @@ export interface InitData {
   sends: SendEntry[];
   registryVersion: number;
   midi: { layer: number; name: string; size: number }[];
+  /** Your artwork (slot 0) and logo (slot 1), if set. */
+  images?: { slot: number; name: string; mime: string; size: number }[];
+  imagesVersion?: number;
   audio: AudioSlotInfo[];
   audioVersion: number;
   exportFolder: string;

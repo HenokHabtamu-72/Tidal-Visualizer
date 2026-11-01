@@ -233,6 +233,7 @@ uniform float uTrace;
 uniform float uCursor;
 uniform float uFogDensity;
 uniform vec2 uSize;
+uniform float uShape;
 
 varying vec2 vUv;
 varying vec2 vFieldUv;
@@ -285,8 +286,12 @@ void main() {
   float c2 = vCursorDist * vCursorDist;
   float sCursor = (exp(-c2 * 900.0) * 1.1 + exp(-c2 * 14.0) * 0.1) * uCursor * uGlow;
 
+  // A Halo's lowest and highest pitches meet at the top of the ring: no border lines across that
+  // seam, and glowing rings fade into it (solid and ink rings end in a clean cut).
+  bool halo = abs(uShape - 12.0) < 0.5;
+  float seam = halo && uSolid < 0.5 && uInk < 0.5 ? smoothstep(0.0, 0.035, uv.y) * smoothstep(0.0, 0.035, 1.0 - uv.y) : 1.0;
   vec2 ed = min(uv, 1.0 - uv) * uSize;
-  float edgeD = min(ed.x, ed.y);
+  float edgeD = halo ? ed.x : min(ed.x, ed.y);
   float border = 1.0 - smoothstep(0.0, max(fwidth(edgeD), 1e-4) * 1.5, edgeD - 0.01);
   float sBorder = (border * 0.6 + exp(-edgeD * 5.0) * 0.14) * uGlow;
 
@@ -313,7 +318,7 @@ void main() {
 
   float dist = length(cameraPosition - vWorldPos);
   float fog = exp(-uFogDensity * uFogDensity * dist * dist);
-  float k = uIntensity * fog;
+  float k = uIntensity * fog * seam;
   gl_FragColor = vec4(rgb * k, clamp(a * k, 0.0, 1.0));
 }
 `;

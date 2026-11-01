@@ -227,6 +227,8 @@ export class MockBackend implements Backend {
   private sources: LayerSource[];
   private sourcesVersion = 1;
   private midi = new Map<number, { name: string; bytes: Uint8Array }>();
+  private images = new Map<number, { name: string; mime: string; bytes: Uint8Array }>();
+  private imagesVersion = 1;
   private uploads = new Map<string, { name: string; bytes: Uint8Array }>();
   private audio = new Map<number, AudioSlotInfo & { buffer?: AudioBuffer }>();
   private audioVersion = 1;
@@ -325,6 +327,10 @@ export class MockBackend implements Backend {
         const m = this.midi.get(Number(parts[1]));
         return m ? (m.bytes.slice().buffer as ArrayBuffer) : new ArrayBuffer(0);
       }
+      case 'image': {
+        const img = this.images.get(Number(parts[1]));
+        return img ? (img.bytes.slice().buffer as ArrayBuffer) : new ArrayBuffer(0);
+      }
     }
     // Static files next to the page (the bundled samples are data: URLs and never get here).
     const res = await fetch(path);
@@ -380,6 +386,7 @@ export class MockBackend implements Backend {
       uiWriter: 1,
       mode: 'visualizer',
       cinema: false,
+      imagesVersion: this.imagesVersion,
       liveRecording: this.liveRecStart > 0,
       updates,
     };
@@ -437,6 +444,8 @@ export class MockBackend implements Backend {
           sends: scenario === 'empty' ? [] : SENDS,
           registryVersion: 1,
           midi: [...this.midi].map(([layer, m]) => ({ layer, name: m.name, size: m.bytes.length })),
+          images: [...this.images].map(([slot, img]) => ({ slot, name: img.name, mime: img.mime, size: img.bytes.length })),
+          imagesVersion: this.imagesVersion,
           audio: Array.from({ length: 9 }, (_, slot) => this.audioInfo(slot)),
           audioVersion: this.audioVersion,
           exportFolder: params.has('asplugin') ? '~/Documents/TIDAL' : 'Downloads',
@@ -470,6 +479,14 @@ export class MockBackend implements Backend {
         return true;
       case 'tidal_clearMidi':
         this.midi.delete(a[0] as number);
+        return true;
+      case 'tidal_setImage':
+        this.images.set(a[0] as number, { name: a[1] as string, mime: a[2] as string, bytes: base64ToBytes(a[3] as string) });
+        this.imagesVersion++;
+        return true;
+      case 'tidal_clearImage':
+        this.images.delete(a[0] as number);
+        this.imagesVersion++;
         return true;
       case 'tidal_pickFiles':
         return this.pick(a[0] as string, !!a[1]);
@@ -544,15 +561,16 @@ export class MockBackend implements Backend {
       const input = document.createElement('input');
       input.type = 'file';
       input.multiple = multiple;
-      input.accept = kind === 'midi' ? '.mid,.midi' : kind === 'audio' ? 'audio/*' : '.mid,.midi,audio/*';
+      input.accept = kind === 'midi' ? '.mid,.midi' : kind === 'audio' ? 'audio/*' : kind === 'image' ? 'image/*' : '.mid,.midi,audio/*';
       input.onchange = async () => {
         const out = [];
         for (const file of Array.from(input.files ?? [])) {
           const bytes = new Uint8Array(await file.arrayBuffer());
           const isMidi = /\.midi?$/i.test(file.name);
+          const isImage = file.type.startsWith('image/');
           const id = `mock-${this.nextId++}`;
           this.uploads.set(id, { name: file.name, bytes });
-          out.push({ name: file.name, path: id, size: file.size, kind: isMidi ? 'midi' : 'audio', b64: isMidi ? bytesToBase64(bytes) : undefined });
+          out.push({ name: file.name, path: id, size: file.size, kind: isMidi ? 'midi' : isImage ? 'image' : 'audio', b64: isMidi || isImage ? bytesToBase64(bytes) : undefined });
         }
         resolve(out);
       };

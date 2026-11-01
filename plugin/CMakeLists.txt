@@ -4,7 +4,7 @@ cmake_minimum_required (VERSION 3.22)
 set (CMAKE_OSX_DEPLOYMENT_TARGET "11.0" CACHE STRING "Minimum macOS version")
 set (CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 
-project (TIDAL VERSION 1.0.0 LANGUAGES C CXX)
+project (TIDAL VERSION 1.1.0 LANGUAGES C CXX)
 
 set (CMAKE_CXX_STANDARD 17)
 set (CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -42,7 +42,7 @@ if (TIDAL_STANDALONE)
 endif ()
 
 juce_add_plugin (TIDAL
-    VERSION 1.0.0
+    VERSION 1.1.0
     PRODUCT_NAME "TIDAL"
     COMPANY_NAME "Henok Habtamu"
     COMPANY_WEBSITE "https://github.com/HenokHabtamu-72/Tidal-Visualizer"

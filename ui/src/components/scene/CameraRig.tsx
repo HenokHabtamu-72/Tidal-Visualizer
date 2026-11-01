@@ -4,8 +4,8 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { CameraControls } from '@react-three/drei';
 import type CameraControlsImpl from 'camera-controls';
 import { beatKick } from '../../lib/audio/rhythm';
-import { cameraShot } from '../../lib/visualization/cinematic';
-import { REFERENCE_VIEW, defaultViewFor, layoutFit, lensFov } from '../../lib/visualization/arrangements';
+import { cameraShot, glideShot } from '../../lib/visualization/cinematic';
+import { REFERENCE_VIEW, SHEET_WIDTH, arrange, defaultViewFor, layoutFit, lensFov } from '../../lib/visualization/arrangements';
 import type { Fit, Vec3 } from '../../lib/visualization/arrangements';
 import { frame } from '../../lib/visualization/viewState';
 import { useSessionStore } from '../../store/sessionStore';
@@ -92,6 +92,16 @@ export function CameraRig() {
     if (!c) return;
     const s = useSessionStore.getState();
     const { autoOrbit, orbitSpeed, drift, cinematic, cameraMove, vibration } = s.settings;
+    // Drops punch in and jolt the frame; the build before one pushes slowly in (Effects → Drop punch).
+    const punch = s.settings.fxDrop;
+    const cam = state.camera as THREE.PerspectiveCamera;
+    const fov = lensFov(state.size.width / Math.max(1, state.size.height)) / (1 + punch * (0.11 * frame.drop + 0.05 * frame.build));
+    if (Math.abs(cam.fov - fov) > 1e-4) {
+      cam.fov = fov;
+      cam.updateProjectionMatrix();
+    }
+    const jolt = 0.35 * punch * frame.drop * frame.drop;
+    void c.setFocalOffset(jolt * Math.sin(frame.songTime * 41), 0.6 * jolt * Math.sin(frame.songTime * 33 + 1.3), 0, false);
     const rendering = s.rendering !== null;
     const move = s.rendering ? s.rendering.camera : cinematic ? cameraMove : 'current';
 
@@ -111,7 +121,16 @@ export function CameraRig() {
       }
       blend.current = rendering ? 1 : Math.min(1, blend.current + dt / CINE_BLEND);
       const layout = layoutFit(s.settings.arrangement, s.settings.layerCount, s.settings.layerSpacing);
-      cameraShot(move, layout, state.size.width / Math.max(1, state.size.height), frame.songTime, frame.duration, s.timeline.bpm, shotPos, shotTarget);
+      if (move === 'glide' && s.settings.arrangement !== 'halo') {
+        // Ride the top sheet's playhead (window view: where the cursor sits; whole song: where it has got to).
+        const v = s.layers[0].visual;
+        const pose = arrange(s.settings.arrangement, 0, s.settings.layerCount, s.settings.layerSpacing);
+        const moved = { position: [pose.position[0] + v.x, pose.position[1] + v.offset, pose.position[2] + v.z] as Vec3, rotation: pose.rotation };
+        const u = (frame.playheadView - frame.viewStart) / Math.max(1e-6, frame.viewSpan);
+        glideShot(moved, (Math.min(1, Math.max(0, u)) - 0.5) * SHEET_WIDTH, frame.songTime, shotPos, shotTarget);
+      } else {
+        cameraShot(move === 'glide' ? 'orbit' : move, layout, state.size.width / Math.max(1, state.size.height), frame.songTime, frame.duration, s.timeline.bpm, shotPos, shotTarget);
+      }
       // A gentle push toward the subject on the beat and a touch of bass in the frame, as much as
       // Vibration allows; both rise smoothly, so nothing snaps between frames.
       shotPos.lerp(shotTarget, 0.03 * beatKick(frame.beat) * vibration);

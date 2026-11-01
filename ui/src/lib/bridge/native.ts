@@ -37,11 +37,15 @@ export interface PickedFile {
   name: string;
   path: string;
   size: number;
-  kind: 'midi' | 'audio' | 'other';
+  kind: 'midi' | 'audio' | 'image' | 'other';
   b64?: string;
 }
 
-export const pickFiles = (kind: 'midi' | 'audio' | 'any', multiple: boolean) => call<PickedFile[]>('tidal_pickFiles', kind, multiple);
+export const pickFiles = (kind: 'midi' | 'audio' | 'image' | 'any', multiple: boolean) => call<PickedFile[]>('tidal_pickFiles', kind, multiple);
+
+/** Your artwork (slot 0) or logo (slot 1), stored in the project. */
+export const setImage = (slot: number, name: string, mime: string, bytes: Uint8Array) => call<boolean>('tidal_setImage', slot, name, mime, bytesToBase64(bytes));
+export const clearImage = (slot: number) => call('tidal_clearImage', slot);
 
 /** Decodes and analyses an audio file in the plug-in; resolves when it is ready (or failed). */
 export async function loadAudio(slot: number, path: string): Promise<AudioSlotInfo> {

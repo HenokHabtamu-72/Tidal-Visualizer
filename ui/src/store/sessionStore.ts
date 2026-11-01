@@ -8,11 +8,16 @@ import { engine } from '../lib/audio/playbackEngine';
 import { isAudioFileName } from '../lib/audio/audioFile';
 import type { AudioTrackInfo } from '../lib/audio/audioFile';
 import { DEFAULT_VIBE, paletteColor, vibeById } from '../lib/visualization/vibes';
+import { haloAmount } from '../lib/visualization/arrangements';
 import type { ArrangementId } from '../lib/visualization/arrangements';
+import { GENRE_PRESETS, presetById } from '../lib/presets/genres';
 import type { ShapeId } from '../lib/visualization/shapes';
 import type { ObjectEdit } from '../lib/visualization/sceneObjects';
 import type { CameraMove } from '../lib/visualization/cinematic';
 import type { Aspect } from '../lib/export/capture';
+import { ARTWORK, decodeImage, paletteFromImage, prepareImage } from '../lib/brand/images';
+import type { BrandImage, ImageSlot } from '../lib/brand/images';
+import type { LogoCorner, TitlePlace, TitleShow } from '../lib/brand/overlay';
 import { midiBassEnvelope } from '../lib/audio/rhythm';
 import { AUDIO_PITCH_HIGH, AUDIO_PITCH_LOW, SOUNDTRACK_SLOT, base64ToBytes, sourceKey } from '../lib/bridge/protocol';
 import type { AudioSlotInfo, LayerSource, SendEntry } from '../lib/bridge/protocol';
@@ -126,7 +131,47 @@ export interface Settings {
   layerCount: number;
   /** Where the sheets sit (see lib/visualization/arrangements). */
   arrangement: ArrangementId;
+  // Effects (0 = off). Hits are onsets on any visible layer; drops are found in the master.
+  /** Light flash on every hit. */
+  fxFlash: number;
+  /** Colour split (chromatic aberration) on hits. */
+  fxSplit: number;
+  /** On drops: a zoom punch, a camera jolt and a flash. */
+  fxDrop: number;
+  /** Digital glitch on drops. */
+  fxGlitch: number;
+  /** Kaleidoscope segments (0 = off). */
+  fxKaleido: number;
+  /** Mirror the frame: left onto right, top onto bottom, or both. */
+  fxMirror: MirrorMode;
+  /** Film grain. */
+  fxGrain: number;
+  /** VHS scan lines. */
+  fxScanlines: number;
+  /** Colours drift round the wheel over time and jump on drops. */
+  fxHue: number;
+  /** Sparks fly off the sheets on hits. */
+  fxSparks: number;
+  // Branding: your artwork in the scene, a title card and your logo over videos.
+  /** The artwork as a floating cover or a spinning record (at the centre of a Halo), or hidden. */
+  artworkShow: ArtworkShow;
+  artworkSize: number;
+  /** How much the artwork swells with the bass. */
+  artworkPulse: number;
+  titleShow: TitleShow;
+  titleArtist: string;
+  titleTrack: string;
+  titlePlace: TitlePlace;
+  logoCorner: LogoCorner;
+  /** Logo size as a share of the frame's short side. */
+  logoSize: number;
+  logoOpacity: number;
+  /** How much the logo pulses with the bass. */
+  logoPulse: number;
 }
+
+export type MirrorMode = 'off' | 'x' | 'y' | 'xy';
+export type ArtworkShow = 'off' | 'card' | 'vinyl';
 
 export interface Preset {
   id: string;
@@ -149,7 +194,7 @@ export interface Timeline {
   bass: Float32Array;
 }
 
-export type CaptureSize = 'viewport' | '1080p' | '720p';
+export type CaptureSize = 'viewport' | '2160p' | '1080p' | '720p';
 
 export interface RecordingState {
   startedAt: number;
@@ -240,6 +285,27 @@ export const DEFAULT_SETTINGS: Settings = {
   cameraMove: 'tour',
   layerCount: DEFAULT_LAYER_COUNT,
   arrangement: 'stack',
+  fxFlash: 0.3,
+  fxSplit: 0,
+  fxDrop: 0.5,
+  fxGlitch: 0,
+  fxKaleido: 0,
+  fxMirror: 'off',
+  fxGrain: 0,
+  fxScanlines: 0,
+  fxHue: 0,
+  fxSparks: 0,
+  artworkShow: 'card',
+  artworkSize: 1,
+  artworkPulse: 0.5,
+  titleShow: 'off',
+  titleArtist: '',
+  titleTrack: '',
+  titlePlace: 'bottom',
+  logoCorner: 'tr',
+  logoSize: 0.12,
+  logoOpacity: 0.9,
+  logoPulse: 0.3,
 };
 
 const DEFAULT_SYNTHS: SynthKind[] = ['piano', 'pad', 'pluck', 'bass'];
@@ -264,6 +330,9 @@ export const defaultLayerPrefs = (i: number, vibe = DEFAULT_VIBE): LayerPrefs =>
     shapeAmount: 1,
   },
 });
+
+/** What a look never changes: how many sheets (that is about your sources) and the song's title. */
+const keptByLooks = (s: Settings) => ({ layerCount: s.layerCount, titleArtist: s.titleArtist, titleTrack: s.titleTrack });
 
 const layerLabel = (i: number) => `Layer ${String(i + 1).padStart(2, '0')}`;
 
@@ -318,7 +387,11 @@ interface SessionState {
   uiVisible: boolean;
   layersOpen: boolean;
   settingsOpen: boolean;
-  settingsTab: 'vibe' | 'scene' | 'export';
+  settingsTab: 'presets' | 'vibe' | 'scene' | 'brand' | 'export';
+  /** The video frame chosen in Export; the view takes its shape while Export is open. */
+  exportAspect: Aspect;
+  /** Show the chosen video frame (and the Reels / TikTok safe areas) while Export is open. */
+  framePreview: boolean;
   helpOpen: boolean;
   expandedLayer: number | null;
   toast: { text: string; kind: 'info' | 'error'; action?: ToastAction } | null;
@@ -342,6 +415,14 @@ interface SessionState {
   loadFiles: (files: File[]) => Promise<void>;
   /** Routes dropped/picked files: MIDI fills layers, one audio file becomes the export soundtrack. */
   loadAny: (files: File[]) => Promise<void>;
+  /** Your artwork (slot 0) and logo (slot 1), decoded. */
+  brand: { artwork: BrandImage | null; logo: BrandImage | null };
+  /** Stores an image in the project (downscaled) and shows it. */
+  setBrandImage: (slot: ImageSlot, bytes: Uint8Array, name: string) => Promise<void>;
+  pickBrandImage: (slot: ImageSlot) => Promise<void>;
+  clearBrandImage: (slot: ImageSlot) => Promise<void>;
+  /** Recolours the layers from the artwork's palette. */
+  coloursFromArtwork: () => void;
   /** Native file dialog. */
   pickFiles: (kind: 'midi' | 'audio' | 'any', target: { layer?: number; soundtrack?: boolean }) => Promise<void>;
   loadAudio: (file: File | { path: string; name: string }) => Promise<void>;
@@ -365,6 +446,8 @@ interface SessionState {
   toggleMute: (i: number) => void;
   rename: (i: number, name: string) => void;
   setSettings: (patch: Partial<Settings>) => void;
+  /** Changes the arrangement; Halo nests the sheets as rings, leaving it flattens them again. */
+  setArrangement: (id: ArrangementId) => void;
   /** Shows 1–8 sheets; layers beyond the count keep their files but are hidden. */
   setLayerCount: (n: number) => void;
   /** Clears every layer's Move offsets, back to the arrangement. */
@@ -388,12 +471,16 @@ interface SessionState {
   setSpeed: (speed: number) => void;
   setFollowHost: (follow: boolean) => void;
 
+  /** A ready-made genre look (see lib/presets/genres). */
+  applyGenrePreset: (id: string) => void;
+  /** The next (1) or previous (−1) genre preset after the one applied last. */
+  stepGenrePreset: (dir: 1 | -1) => void;
   savePreset: (name: string) => void;
   loadPreset: (id: string) => void;
   deletePreset: (id: string) => void;
   resetDefaults: () => void;
 
-  setUi: (patch: Partial<Pick<SessionState, 'uiVisible' | 'layersOpen' | 'settingsOpen' | 'settingsTab' | 'helpOpen' | 'expandedLayer' | 'recording'>>) => void;
+  setUi: (patch: Partial<Pick<SessionState, 'uiVisible' | 'layersOpen' | 'settingsOpen' | 'settingsTab' | 'helpOpen' | 'expandedLayer' | 'recording' | 'exportAspect' | 'framePreview'>>) => void;
   showToast: (text: string, kind?: 'info' | 'error', action?: ToastAction) => void;
   resetCamera: () => void;
   takeScreenshot: () => void;
@@ -496,6 +583,15 @@ export const useSessionStore = create<SessionState>()((set, get) => {
     return midi.map(() => union);
   };
 
+  /** The genre preset applied last, for stepping through them from the keyboard. */
+  let lastGenrePreset: string | null = null;
+
+  /** Nests the sheets in use as Halo rings, innermost first. */
+  const nestHalo = () => {
+    const n = get().settings.layerCount;
+    for (let i = 0; i < n; i++) get().setLayerVisual(i, { shape: 'halo', shapeAmount: haloAmount(i, n) });
+  };
+
   const patchSlot = (i: number, patch: Partial<LayerSlot>) =>
     set((s) => ({ slots: s.slots.map((slot, j) => (j === i ? { ...slot, ...patch } : slot)) }));
 
@@ -553,7 +649,9 @@ export const useSessionStore = create<SessionState>()((set, get) => {
     uiVisible: true,
     layersOpen: true,
     settingsOpen: false,
-    settingsTab: 'vibe',
+    settingsTab: 'presets',
+    exportAspect: '16:9',
+    framePreview: true,
     helpOpen: false,
     expandedLayer: null,
     toast: null,
@@ -630,10 +728,64 @@ export const useSessionStore = create<SessionState>()((set, get) => {
       await Promise.all(chosen.map((target, k) => get().loadFile(target, midiFiles[k])));
     },
 
+    brand: { artwork: null, logo: null },
+
+    async setBrandImage(slot, bytes, name) {
+      try {
+        const fitted = await prepareImage(bytes, slot);
+        const ok = await native.setImage(slot, name, fitted.mime, fitted.bytes);
+        if (!ok) throw new Error('the image is too large');
+        const image = await decodeImage(fitted.bytes, name);
+        set((st) => {
+          const old = slot === ARTWORK ? st.brand.artwork : st.brand.logo;
+          if (old) URL.revokeObjectURL(old.url);
+          return { brand: slot === ARTWORK ? { ...st.brand, artwork: image } : { ...st.brand, logo: image } };
+        });
+        get().showToast(slot === ARTWORK ? `Artwork: ${name}` : `Logo: ${name}`);
+      } catch (err) {
+        get().showToast(`Could not use that image: ${(err as Error).message}.`, 'error');
+      }
+    },
+
+    async pickBrandImage(slot) {
+      let picked: native.PickedFile[];
+      try {
+        picked = await native.pickFiles('image', false);
+      } catch (err) {
+        get().showToast((err as Error).message, 'error');
+        return;
+      }
+      const f = picked?.find((p) => p.kind === 'image' && p.b64);
+      if (f?.b64) await get().setBrandImage(slot, base64ToBytes(f.b64), f.name);
+    },
+
+    async clearBrandImage(slot) {
+      await native.clearImage(slot).catch(() => undefined);
+      set((st) => {
+        const old = slot === ARTWORK ? st.brand.artwork : st.brand.logo;
+        if (old) URL.revokeObjectURL(old.url);
+        return { brand: slot === ARTWORK ? { ...st.brand, artwork: null } : { ...st.brand, logo: null } };
+      });
+    },
+
+    coloursFromArtwork() {
+      const art = get().brand.artwork;
+      if (!art) return;
+      const palette = paletteFromImage(art.image, 4);
+      if (!palette.length) return get().showToast('The artwork has no strong colours to use.', 'error');
+      const count = get().settings.layerCount;
+      for (let i = 0; i < count; i++) get().setLayerVisual(i, { color: palette[i % palette.length] });
+      get().showToast(`Layers recoloured from the artwork (${palette.length} colours).`);
+    },
+
     async loadAny(files) {
+      const image = files.find((f) => f.type.startsWith('image/') || /\.(png|jpe?g|webp|gif|bmp)$/i.test(f.name));
+      if (image) await get().setBrandImage(ARTWORK, new Uint8Array(await image.arrayBuffer()), image.name);
+      files = files.filter((f) => f !== image);
+      if (!files.length) return;
       const midi = files.filter((f) => isMidiFileName(f.name));
       const audio = files.filter((f) => !isMidiFileName(f.name) && (isAudioFileName(f.name) || f.type.startsWith('audio/')));
-      if (midi.length + audio.length < files.length) get().showToast('Only MIDI (.mid, .midi) and audio files can be loaded.', 'error');
+      if (midi.length + audio.length < files.length) get().showToast('Only MIDI (.mid, .midi), audio and image files can be loaded.', 'error');
       if (audio.length > 1) get().showToast('One audio file at a time — the first one was used.');
       await Promise.all([midi.length ? get().loadFiles(midi) : null, audio.length ? get().loadAudio(audio[0]) : null]);
     },
@@ -837,6 +989,14 @@ export const useSessionStore = create<SessionState>()((set, get) => {
         set((st) => ({ timeline: { ...st.timeline, pitchRanges: rangesFor(st.timeline.tracks, st.timeline.audioKeys, s.sharedPitch) } }));
       }
     },
+    setArrangement(id) {
+      const prev = get().settings.arrangement;
+      get().setSettings({ arrangement: id });
+      if (id === 'halo') nestHalo();
+      else if (prev === 'halo') {
+        get().layers.forEach((l, i) => l.visual.shape === 'halo' && get().setLayerVisual(i, { shape: 'flat', shapeAmount: 1 }));
+      }
+    },
     setVibe(id) {
       const vibe = vibeById(id);
       set((s) => ({
@@ -851,6 +1011,8 @@ export const useSessionStore = create<SessionState>()((set, get) => {
         settings: { ...s.settings, layerCount },
         expandedLayer: s.expandedLayer !== null && s.expandedLayer >= layerCount ? null : s.expandedLayer,
       }));
+      // Rings re-nest so every sheet in use has its own.
+      if (get().settings.arrangement === 'halo') nestHalo();
       rebuild();
     },
     resetPositions() {
@@ -900,17 +1062,37 @@ export const useSessionStore = create<SessionState>()((set, get) => {
       engine.setFollowHost(followHost);
     },
 
+    applyGenrePreset(id) {
+      const preset = presetById(id);
+      if (!preset) return;
+      const { vibe, ...look } = preset.look;
+      // The vibe first: it recolours the sheets with its palette.
+      get().setVibe(vibe);
+      get().setSettings(look);
+      for (let i = 0; i < MAX_LAYERS; i++) get().setLayerVisual(i, { ...NO_MOVE, ...preset.sheets[i % preset.sheets.length] });
+      if (look.arrangement === 'halo') nestHalo();
+      get().resetCamera();
+      lastGenrePreset = id;
+      get().showToast(`${preset.name} · ${preset.style}`);
+    },
+    stepGenrePreset(dir) {
+      const i = GENRE_PRESETS.findIndex((p) => p.id === lastGenrePreset);
+      const n = GENRE_PRESETS.length;
+      get().applyGenrePreset(GENRE_PRESETS[i < 0 ? (dir > 0 ? 0 : n - 1) : (i + dir + n) % n].id);
+    },
     savePreset(name) {
       const { settings, layers, presets } = get();
       const id = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
-      set({ presets: [...presets, { id, name: name.trim() || `Preset ${presets.length + 1}`, settings: { ...settings }, layers: structuredClone(layers) }] });
+      // A preset is a look: the song's title stays with the song.
+      const look = { ...settings, ...keptByLooks(DEFAULT_SETTINGS) };
+      set({ presets: [...presets, { id, name: name.trim() || `Preset ${presets.length + 1}`, settings: look, layers: structuredClone(layers) }] });
       get().showToast('Preset saved.');
     },
     loadPreset(id) {
       const preset = get().presets.find((p) => p.id === id);
       if (!preset) return;
-      // The number of sheets is about your sources, not the look, so a preset keeps it.
-      get().setSettings({ ...DEFAULT_SETTINGS, ...preset.settings, layerCount: get().settings.layerCount });
+      // The number of sheets is about your sources and the title about your song, not the look, so they stay.
+      get().setSettings({ ...DEFAULT_SETTINGS, ...preset.settings, ...keptByLooks(get().settings) });
       preset.layers.forEach((l, i) => {
         get().setLayerVisual(i, l.visual);
         get().setSynth(i, l.synth);
@@ -921,7 +1103,7 @@ export const useSessionStore = create<SessionState>()((set, get) => {
       set({ presets: get().presets.filter((p) => p.id !== id) });
     },
     resetDefaults() {
-      get().setSettings({ ...DEFAULT_SETTINGS, layerCount: get().settings.layerCount });
+      get().setSettings({ ...DEFAULT_SETTINGS, ...keptByLooks(get().settings) });
       for (let i = 0; i < MAX_LAYERS; i++) {
         const d = defaultLayerPrefs(i);
         get().setLayerVisual(i, d.visual);
@@ -1139,7 +1321,9 @@ export function applyRemoteInstance(json: string) {
 
 export function globalPrefsJson(): string {
   const s = useSessionStore.getState();
-  return JSON.stringify({ settings: s.settings, layers: s.layers, loop: s.loop } satisfies GlobalPrefs);
+  // The song's title belongs to its project, not to the next one.
+  const { titleArtist: _artist, titleTrack: _track, ...settings } = s.settings;
+  return JSON.stringify({ settings, layers: s.layers, loop: s.loop });
 }
 
 export function presetsJson(): string {

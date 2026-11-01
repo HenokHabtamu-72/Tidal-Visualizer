@@ -5,14 +5,17 @@ import { Scene } from './components/scene/Scene';
 import { MidiUploadPanel } from './components/ui/MidiUploadPanel';
 import { SettingsPanel } from './components/ui/SettingsPanel';
 import { TransportBar } from './components/ui/TransportBar';
+import { OverlayLayer } from './components/ui/OverlayLayer';
 import { IconButton } from './components/ui/controls';
 import { cancelRender, stopRecording } from './components/ui/recording';
 import { engine } from './lib/audio/playbackEngine';
 import { startLink } from './lib/bridge/link';
 import { setFullscreen } from './lib/bridge/native';
 import { videoSize } from './lib/export/capture';
+import type { Aspect } from './lib/export/capture';
 import { formatTime } from './lib/format';
-import { hasRealFiles, useSessionStore } from './store/sessionStore';
+import { applySkin } from './lib/theme/skins';
+import { hasRealFiles, useSessionStore, useVibe } from './store/sessionStore';
 
 const SHORTCUTS: [string, string][] = [
   ['Space', 'Play / pause'],
@@ -26,6 +29,7 @@ const SHORTCUTS: [string, string][] = [
   ['C', 'Reset camera'],
   ['O', 'Auto orbit'],
   ['K', 'Play the camera move'],
+  ['P', 'Next genre preset (Shift: previous)'],
   ['?', 'This help'],
 ];
 
@@ -81,6 +85,9 @@ function useKeyboardShortcuts() {
           break;
         case 'k':
           s.setSettings({ cinematic: !s.settings.cinematic });
+          break;
+        case 'p':
+          s.stepGenrePreset(e.shiftKey ? -1 : 1);
           break;
         case '?':
           s.setUi({ helpOpen: !s.helpOpen });
@@ -145,8 +152,9 @@ function useGlobalDrop() {
 }
 
 /**
- * A 16:9 or 9:16 box (whole 16 × 9 px steps) fitting the window, with the pixel ratio that makes the
- * canvas exactly `target` in size — used while recording or rendering a 1080p / 720p video.
+ * A box of the video's shape (whole multiples of its ratio, 16 × 9, 4 × 5…) fitting the window, with
+ * the pixel ratio that makes the canvas exactly `target` in size: used while recording or rendering,
+ * and (at the normal pixel ratio) to preview the video frame while Export is open.
  */
 function useCaptureBox(target: { width: number; height: number } | null) {
   const [box, setBox] = useState<{ w: number; h: number } | null>(null);
@@ -154,16 +162,32 @@ function useCaptureBox(target: { width: number; height: number } | null) {
   const height = target?.height ?? 0;
   useEffect(() => {
     if (!width) return setBox(null);
-    const wide = width >= height;
+    const gcd = (a: number, b: number): number => (b ? gcd(b, a % b) : a);
+    const g = gcd(width, height);
+    const [rw, rh] = [width / g, height / g];
     const fit = () => {
-      const unit = Math.floor(Math.min(window.innerWidth / (wide ? 16 : 9), window.innerHeight / (wide ? 9 : 16)));
-      setBox(wide ? { w: unit * 16, h: unit * 9 } : { w: unit * 9, h: unit * 16 });
+      const unit = Math.max(1, Math.floor(Math.min(window.innerWidth / rw, window.innerHeight / rh)));
+      setBox({ w: unit * rw, h: unit * rh });
     };
     fit();
     window.addEventListener('resize', fit);
     return () => window.removeEventListener('resize', fit);
   }, [width, height]);
   return box && width ? { ...box, dpr: (width + 0.25) / box.w } : null;
+}
+
+/** Where Reels and TikTok draw their own buttons and captions over a 9:16 video. */
+function FrameGuides({ aspect, w, h }: { aspect: Aspect; w: number; h: number }) {
+  if (aspect !== '9:16') return null;
+  return (
+    <div className="frame-guides" style={{ width: w, height: h }} aria-hidden>
+      <div className="guide-top" />
+      <div className="guide-bottom">
+        <span>Captions and buttons on Reels and TikTok</span>
+      </div>
+      <div className="guide-side" />
+    </div>
+  );
 }
 
 function RenderOverlay() {
@@ -211,7 +235,7 @@ function Identity() {
     <motion.div className="identity" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.16 }}>
       <span className="logo-mark" aria-hidden>
         <svg viewBox="0 0 20 20" width="20" height="20">
-          <path d="M4 12.5c2-3 4-3 6 0s4 3 6 0M4 8c2-3 4-3 6 0s4 3 6 0" fill="none" stroke="#000" strokeWidth="1.8" strokeLinecap="round" />
+          <path d="M4 12.5c2-3 4-3 6 0s4 3 6 0M4 8c2-3 4-3 6 0s4 3 6 0" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
         </svg>
       </span>
       <span className="wordmark">TIDAL</span>
@@ -305,6 +329,9 @@ function CinemaOverlay() {
 }
 
 export default function App() {
+  const vibe = useVibe();
+  // The interface follows the vibe: type, colours, shapes and panel material.
+  useEffect(() => void applySkin(vibe), [vibe]);
   const connected = useSessionStore((s) => s.link.connected);
   if (!connected) return <Startup />;
   return <Main />;
@@ -327,16 +354,27 @@ function Main() {
   const paused = useSessionStore((s) => s.link.cinema && s.link.view === 1);
   const dropping = useGlobalDrop();
   const rendering = useSessionStore((s) => s.rendering);
+  const exportAspect = useSessionStore((s) => s.exportAspect);
+  // While Export is open, the view takes the video's shape, so what you see is what renders.
+  const previewing = useSessionStore((s) => !s.rendering && !s.recording && s.uiVisible && s.settingsOpen && s.settingsTab === 'export' && s.framePreview);
   const box = useCaptureBox(
-    rendering ? videoSize(rendering.size, rendering.aspect) : recording && recording.size !== 'viewport' ? videoSize(recording.size, recording.aspect) : null,
+    rendering
+      ? videoSize(rendering.size, rendering.aspect)
+      : recording && recording.size !== 'viewport'
+        ? videoSize(recording.size, recording.aspect)
+        : previewing
+          ? videoSize('1080p', exportAspect)
+          : null,
   );
   useKeyboardShortcuts();
 
   return (
     <div className="app">
       <div className={`stage ${box ? 'is-boxed' : ''}`} style={box ? { width: box.w, height: box.h } : undefined}>
-        <Scene fixedDpr={box?.dpr} paused={paused} />
+        <Scene fixedDpr={previewing ? undefined : box?.dpr} paused={paused} />
+        <OverlayLayer />
       </div>
+      {previewing && box && <FrameGuides aspect={exportAspect} w={box.w} h={box.h} />}
 
       <AnimatePresence>
         {uiVisible && (

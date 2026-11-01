@@ -5,7 +5,7 @@
  * height 0, so stacks and arrangements still line up. The same maths runs in TypeScript (labels,
  * brackets, side walls, thumbnails) and GLSL (the sheet itself) — keep the two in step.
  */
-export type ShapeId = 'flat' | 'curve' | 'wave' | 'saddle' | 'bowl' | 'dome' | 'ripple' | 'funnel' | 'twist' | 'crate' | 'tube' | 'blob';
+export type ShapeId = 'flat' | 'curve' | 'wave' | 'saddle' | 'bowl' | 'dome' | 'ripple' | 'funnel' | 'twist' | 'crate' | 'tube' | 'blob' | 'halo';
 
 export const SHAPES: { id: ShapeId; name: string; hint: string; closed?: boolean }[] = [
   { id: 'flat', name: 'Flat', hint: 'The classic flat sheet' },
@@ -20,6 +20,7 @@ export const SHAPES: { id: ShapeId; name: string; hint: string; closed?: boolean
   { id: 'crate', name: 'Crate', hint: 'Egg-crate peaks and dips' },
   { id: 'tube', name: 'Tube', hint: 'Rolled into a tunnel along time', closed: true },
   { id: 'blob', name: 'Blob', hint: 'Wrapped into a wobbly sphere', closed: true },
+  { id: 'halo', name: 'Halo', hint: 'A ring: pitch round the circle, time running outward; the amount sets its size, so sheets nest', closed: true },
 ];
 
 export const shapeIndex = (id: ShapeId) => Math.max(0, SHAPES.findIndex((s) => s.id === id));
@@ -28,6 +29,12 @@ export const isClosedShape = (id: ShapeId) => !!SHAPES[shapeIndex(id)].closed;
 export type Vec3 = [number, number, number];
 
 const TAU = Math.PI * 2;
+/** How much of the circle a Halo's pitch range fills (a sliver stays open where it starts and ends). */
+const HALO_SPAN = 0.985;
+/** A Halo ring's width (the time it shows, from its inner to its outer edge). */
+export const HALO_WIDTH = 1.5;
+/** Radius of a Halo at time position x: inner radius 1.2–7.2 by amount, then outward with time. */
+export const haloRadius = (a: number, x: number, W: number) => 1.2 + 4 * a + (x / W + 0.5) * HALO_WIDTH;
 
 /** Carrier point for sheet coordinates (x, y) on a W × D sheet. `a` is the shape amount (0–1.5). */
 export function carrier(shape: number, a: number, x: number, y: number, W: number, D: number): Vec3 {
@@ -78,6 +85,14 @@ export function carrier(shape: number, a: number, x: number, y: number, W: numbe
       const w = 1 + a * (0.16 * Math.sin(3 * lon + 1.1) * Math.cos(2 * lat) + 0.09 * Math.sin(5 * lat + 2 * lon));
       const r = 3.3 * w;
       return [r * Math.cos(lat) * Math.cos(lon), r * Math.sin(lat), -r * Math.cos(lat) * Math.sin(lon)];
+    }
+    case 12: {
+      // Halo: a flat ring round the centre, pitch round the circle (lowest at the far edge), time
+      // running outward, so the newest sound is the outer rim. The amount sets the inner radius:
+      // sheets with different amounts nest into concentric rings.
+      const r = haloRadius(a, x, W);
+      const th = Math.PI / 2 + (y / D + 0.5) * TAU * HALO_SPAN;
+      return [r * Math.cos(th), 0, -r * Math.sin(th)];
     }
     default:
       return [x, 0, -y];
@@ -149,6 +164,11 @@ vec3 carrier(vec2 p) {
     float w = 1.0 + a * (0.16 * sin(3.0 * lon + 1.1) * cos(2.0 * lat) + 0.09 * sin(5.0 * lat + 2.0 * lon));
     float r = 3.3 * w;
     return vec3(r * cos(lat) * cos(lon), r * sin(lat), -r * cos(lat) * sin(lon));
+  }
+  if (s == 12) {
+    float r = 1.2 + 4.0 * a + (p.x / W + 0.5) * 1.5;
+    float th = 1.5707963 + (p.y / D + 0.5) * 6.2831853 * 0.985;
+    return vec3(r * cos(th), 0.0, -r * sin(th));
   }
   return vec3(p.x, 0.0, -p.y);
 }

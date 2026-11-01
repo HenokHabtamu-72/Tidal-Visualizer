@@ -1,10 +1,16 @@
-/** Landscape for screens and YouTube, portrait for phones (Reels, Shorts, TikTok). */
-export type Aspect = '16:9' | '9:16';
+/** 16:9 for screens and YouTube, 9:16 for Reels, Shorts and TikTok, 4:5 and 1:1 for feed posts. */
+export type Aspect = '16:9' | '9:16' | '4:5' | '1:1';
 
-/** Pixel size of a 1080p or 720p video in either aspect. */
-export function videoSize(size: '1080p' | '720p', aspect: Aspect): { width: number; height: number } {
-  const [long, short] = size === '1080p' ? [1920, 1080] : [1280, 720];
-  return aspect === '16:9' ? { width: long, height: short } : { width: short, height: long };
+export type VideoSize = '2160p' | '1080p' | '720p';
+
+/** The frame shape as whole numbers (width : height). */
+export const ASPECT_RATIO: Record<Aspect, [number, number]> = { '16:9': [16, 9], '9:16': [9, 16], '4:5': [4, 5], '1:1': [1, 1] };
+
+/** Pixel size of a video: its short side is 2160, 1080 or 720 pixels. */
+export function videoSize(size: VideoSize, aspect: Aspect): { width: number; height: number } {
+  const short = size === '2160p' ? 2160 : size === '1080p' ? 1080 : 720;
+  const [w, h] = ASPECT_RATIO[aspect];
+  return w >= h ? { width: (short * w) / h, height: short } : { width: short, height: (short * h) / w };
 }
 
 export interface VideoFormat {

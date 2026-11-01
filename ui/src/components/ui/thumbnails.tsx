@@ -74,6 +74,12 @@ export function ArrangementIcon({ id, count }: { id: ArrangementId; count: numbe
         const p = rotate([x, 0, z], pose.rotation);
         return project([p[0] + pose.position[0], p[1] + pose.position[1], p[2] + pose.position[2]]);
       };
+      if (id === 'halo') {
+        // Concentric rings, as Halo-shaped sheets make them.
+        const r = 1.6 + (2.3 * (count - 1 - i)) / Math.max(1, count - 1) + 1.2;
+        outlines.push(Array.from({ length: 33 }, (_, k) => corner(r * Math.cos((k / 32) * Math.PI * 2), r * Math.sin((k / 32) * Math.PI * 2))));
+        continue;
+      }
       outlines.push([corner(-W, -D), corner(W, -D), corner(W, D), corner(-W, D), corner(-W, -D)]);
     }
     return toSvg(outlines);

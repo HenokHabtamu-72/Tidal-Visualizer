@@ -10,29 +10,35 @@ VST3 for Windows and macOS · Audio Unit for macOS · made for FL Studio, Ableto
 ## Highlights
 
 - **It listens to your master.** Layer 01 is whatever plays through the track TIDAL sits on, drawn live as a 3D spectrum from 20 Hz to 21 kHz with two bands per semitone.
+- **40 genre presets.** One click turns the scene into Berlin techno, drum & bass, phonk, lo-fi, K-pop, film score and more, each with its own world, arrangement, camera move and effects.
+- **Hit by the music.** Flashes, colour splits, glitches, sparks and a camera punch fire on the hits and on the drops TIDAL finds in your song.
+- **Made for Reels, TikTok and YouTube.** Renders every frame at exact timing to MP4 (H.264 + AAC) up to 4K, at 30 or 60 fps, in 16:9, 9:16, 4:5 or 1:1. Export the whole song or a 15, 30 or 60 second clip of its best part or its drop.
+- **Your brand on it.** Your cover art in the scene, as a floating card, a spinning record or the centre of a ring of sound, plus a title card and your logo over the video.
 - **Up to eight layers.** Feed in other mixer tracks with TIDAL Send, the sidechain input, MIDI files or audio files, in any combination.
 - **Silent while you work.** Your audio passes through untouched, with no added latency. TIDAL makes no sound of its own: sound only goes into the videos you export.
 - **Follows your DAW.** The DAW's playhead, tempo and time signature drive the view. When the DAW is stopped, TIDAL has its own transport for previews.
-- **Smooth video export.** Renders every frame at exact timing to MP4 (H.264 + AAC) at 1080p or 720p, 30 or 60 fps, landscape or vertical. You choose the soundtrack: the recorded master, an audio file, built-in synth voices or silence.
-- **Many looks.** 22 vibes, 12 sheet shapes, 9 arrangements, 3D scenery, cinematic camera moves and presets.
+- **Many looks.** 22 vibes that each restyle the interface to match, 13 sheet shapes, 10 arrangements, 3D scenery and five camera moves.
 
 ## Contents
 
 1. [Download and install](#1-download-and-install)
 2. [Quick start: TIDAL on the master](#2-quick-start-tidal-on-the-master)
-3. [Add more tracks with TIDAL Send](#3-add-more-tracks-with-tidal-send)
-4. [MIDI and audio files](#4-midi-and-audio-files)
-5. [The interface](#5-the-interface)
-6. [How the landscape works](#6-how-the-landscape-works)
-7. [Layer settings](#7-layer-settings)
-8. [Vibes, scenery and arrangements](#8-vibes-scenery-and-arrangements)
-9. [Camera](#9-camera)
-10. [Export videos and images](#10-export-videos-and-images)
-11. [Full screen](#11-full-screen)
-12. [Presets and saved projects](#12-presets-and-saved-projects)
-13. [Keyboard shortcuts](#13-keyboard-shortcuts)
-14. [Troubleshooting](#14-troubleshooting)
-15. [Credits](#15-credits)
+3. [Genre presets](#3-genre-presets)
+4. [Add more tracks with TIDAL Send](#4-add-more-tracks-with-tidal-send)
+5. [MIDI and audio files](#5-midi-and-audio-files)
+6. [The interface](#6-the-interface)
+7. [How the landscape works](#7-how-the-landscape-works)
+8. [Layer settings](#8-layer-settings)
+9. [Vibes, scenery and arrangements](#9-vibes-scenery-and-arrangements)
+10. [Effects](#10-effects)
+11. [Camera](#11-camera)
+12. [Your artwork, title and logo](#12-your-artwork-title-and-logo)
+13. [Export videos and images](#13-export-videos-and-images)
+14. [Full screen](#14-full-screen)
+15. [Your presets and saved projects](#15-your-presets-and-saved-projects)
+16. [Keyboard shortcuts](#16-keyboard-shortcuts)
+17. [Troubleshooting](#17-troubleshooting)
+18. [Credits](#18-credits)
 
 ---
 
@@ -82,7 +88,8 @@ TIDAL draws its interface with Microsoft Edge WebView2. It comes with Windows 11
    - **Ableton Live:** drag TIDAL onto the **Main** track (called **Master** in Live 11 and earlier), then click the wrench icon in the device's title bar to open its window.
    - **Logic Pro:** on the **Stereo Out** channel strip, click an empty **Audio FX** slot and choose **Audio Units → Henok Habtamu → TIDAL**.
 2. **Press play in your DAW.** Layer 01, **Master**, listens to everything on the master and draws it as the song plays.
-3. **Play the song through once.** TIDAL now holds the whole song, the landscape shows all of it, and it's ready to [export](#10-export-videos-and-images). Bouncing or exporting the song from your DAW with TIDAL on the master does the same, faster than real time.
+3. **Play the song through once.** TIDAL now holds the whole song, the landscape shows all of it, and it's ready to [export](#13-export-videos-and-images). Bouncing or exporting the song from your DAW with TIDAL on the master does the same, faster than real time.
+4. **Pick a look.** Click the palette button at the bottom right and choose a [genre preset](#3-genre-presets).
 
 ![A first pass: each layer is drawn as the song plays](docs/media/live-capture.gif)
 
@@ -90,7 +97,32 @@ TIDAL never changes your sound. Audio passes straight through, so you can leave 
 
 ---
 
-## 3. Add more tracks with TIDAL Send
+## 3. Genre presets
+
+Click the palette button at the bottom right to open **Presets**. Each of the 40 presets is a complete look made for a style of music: a vibe (which also restyles the interface), an arrangement, a camera move, effects tuned to how that genre hits, and a shape for every sheet.
+
+![All 40 genre presets on one song, each name set in its own typeface](docs/media/presets.png)
+
+- **Click a preset** to apply it. It stays highlighted until you change part of the look.
+- **Filter by genre** with the buttons above the grid, or click **Surprise me** for a random preset from the genre you're viewing.
+- **Press P** to step to the next preset (**Shift+P** for the previous one), even with the interface hidden or in full screen.
+- **Presets change the look only.** Your layers and their sources, files, artwork, title and the number of sheets stay as they are.
+- **Make it yours.** Change anything afterwards and save the result under **Your presets**.
+
+| Genre | Presets |
+|---|---|
+| **Electronic** | Main Stage <sub>Big-room EDM</sub> · Warehouse <sub>Berlin techno</sub> · Deep End <sub>Deep house</sub> · Grid Lock <sub>Tech house</sub> · Euphoria <sub>Trance</sub> · Mandala <sub>Psytrance</sub> · Outrun <sub>Synthwave</sub> · Plaza <sub>Vaporwave</sub> · Overclock <sub>Hyperpop</sub> |
+| **Bass music** | Riddim Furnace <sub>Dubstep</sub> · Bass Halo <sub>EDM trap</sub> · Sugar Rush <sub>Future bass</sub> · Rollers <sub>Drum & bass</sub> · Undercurrent <sub>Liquid drum & bass</sub> · Raw Kick <sub>Hardstyle</sub> |
+| **Hip-hop & R&B** | Dusty Crates <sub>Boom bap</sub> · Rage <sub>Trap and rage</sub> · Concrete <sub>Drill</sub> · Drift Phonk <sub>Phonk</sub> · Lo-fi Desk <sub>Lo-fi</sub> · After Hours <sub>R&B and soul</sub> |
+| **Pop** | Chart Topper <sub>Pop</sub> · Stage Lights <sub>K-pop</sub> · Bedroom Pop <sub>Indie and bedroom pop</sub> · Dance Floor <sub>Dance-pop</sub> |
+| **Rock & metal** | Arena <sub>Arena rock</sub> · Inferno <sub>Metal</sub> · Xerox <sub>Punk and grunge</sub> · Wall of Sound <sub>Shoegaze and post-rock</sub> |
+| **Chill** | Drift <sub>Ambient</sub> · Moss Garden <sub>Chillout and downtempo</sub> · Blue Note <sub>Jazz</sub> · Stillwater <sub>Meditation and sleep</sub> |
+| **Cinematic** | Score <sub>Film score</sub> · Sonata <sub>Classical</sub> · Trailer <sub>Dark cinematic</sub> · Level Up <sub>Game music and chiptune</sub> |
+| **World** | Lagos Sun <sub>Afrobeats and amapiano</sub> · Perreo <sub>Reggaeton and Latin</sub> · Choir <sub>Gospel and choir</sub> |
+
+---
+
+## 4. Add more tracks with TIDAL Send
 
 The first TIDAL in a project is the **visualizer**. Every TIDAL you add after that opens as a **Send**: a small panel that streams its track's sound to the visualizer, where it drives a layer of its own.
 
@@ -115,11 +147,11 @@ You can also connect tracks from the visualizer. Click the arrow next to a layer
 
 - Each Send drives one layer at a time. Choosing a new layer for it frees the old one.
 - To swap roles, click **Use as visualizer** on a Send, or **Export → This TIDAL → Use this TIDAL as a Send** in the visualizer.
-- Sends and the visualizer connect inside your DAW, so they must run in the same DAW process. FL Studio, Ableton Live and Logic Pro do this by default; see [Troubleshooting](#14-troubleshooting) if a Send doesn't appear.
+- Sends and the visualizer connect inside your DAW, so they must run in the same DAW process. FL Studio, Ableton Live and Logic Pro do this by default; see [Troubleshooting](#17-troubleshooting) if a Send doesn't appear.
 
 ---
 
-## 4. MIDI and audio files
+## 5. MIDI and audio files
 
 ![Four audio layers and two MIDI layers in the Synthwave vibe, Side by side arrangement](docs/media/audio-and-midi.png)
 
@@ -143,7 +175,7 @@ TIDAL reads WAV, AIFF, FLAC, MP3 and OGG files on both systems, plus M4A, AAC an
 
 ---
 
-## 5. The interface
+## 6. The interface
 
 ![TIDAL's interface](docs/media/interface.png)
 
@@ -155,14 +187,14 @@ TIDAL reads WAV, AIFF, FLAC, MP3 and OGG files on both systems, plus M4A, AAC an
 | 4 | **Time and timeline** | The song position, and a density strip of every layer. Click or drag to seek while the DAW is stopped. |
 | 5 | **View and speed** | **Song** shows the whole song on the sheets. **Window** scrolls a section of time past the playhead. The speed menu (0.25×–2×) applies to TIDAL's own transport. |
 | 6 | **Meter** | The level of the track TIDAL sits on. A red dot means TIDAL is recording it. |
-| 7 | **Buttons** | Hide the interface, full screen, keyboard shortcuts, the **Vibe** panel (palette) and the **Scene / Export** panel (sliders). |
+| 7 | **Buttons** | Hide the interface, full screen, keyboard shortcuts, the **Presets / Vibe** panel (palette) and the **Scene / Brand / Export** panel (sliders). |
 | 8 | **Sheets** | One per layer, labelled with its number and name. Labels can be turned off in **Scene**. |
 
 Drag to orbit the camera, right-drag to pan and scroll to zoom.
 
 ---
 
-## 6. How the landscape works
+## 7. How the landscape works
 
 Each layer is a sheet. **Time** runs along it, **pitch** runs across it (low to high), and **loudness** raises it. The bright line is the playhead, ripples mark the hits, and the scenery moves with the bass.
 
@@ -173,16 +205,16 @@ Each layer is a sheet. **Time** runs along it, **pitch** runs across it (low to 
 
 ---
 
-## 7. Layer settings
+## 8. Layer settings
 
 Click the arrow next to a layer in the **Layers** panel to open its settings.
 
 | Setting | What it does |
 |---|---|
-| **Source** | Where the layer's sound or notes come from ([see the table above](#3-add-more-tracks-with-tidal-send)). |
+| **Source** | Where the layer's sound or notes come from ([see the table above](#4-add-more-tracks-with-tidal-send)). |
 | **Name** | Click the layer's name to rename it. |
 | **Colour** | Any colour, from the picker or as a hex code. |
-| **Shape** and **Amount** | Flat, Curve, Wave, Saddle, Bowl, Dome, Ripple, Funnel, Twist, Crate, Tube or Blob, and how strongly the sheet takes the shape. |
+| **Shape** and **Amount** | Flat, Curve, Wave, Saddle, Bowl, Dome, Ripple, Funnel, Twist, Crate, Tube, Blob or Halo, and how strongly the sheet takes the shape. A Halo is a ring: pitch runs round it and time runs outward, and **Amount** sets its size. |
 | **Intensity** | Brightness and opacity. |
 | **Relief** | Height of the terrain. |
 | **Contours** | Density of topographic contour lines (0 turns them off). |
@@ -194,29 +226,55 @@ Click the arrow next to a layer in the **Layers** panel to open its settings.
 
 ---
 
-## 8. Vibes, scenery and arrangements
+## 9. Vibes, scenery and arrangements
 
-The palette button at the bottom right opens **Vibe**: complete worlds with their own colours, lighting, sky, scenery and atmosphere. There are 22: Cavern, Classic, Obsidian, Paper Model, Summit, Exploded Axon, Meadow, Survey Plate, Moss, Faroe, Abyss, Neon Contour, Data Wire, Dune, Relief Map, Glacier, Bedrock, Marble Topo, Watershed, Ember, Aurora and Synthwave.
+The **Vibe** tab (palette button, bottom right) holds complete worlds with their own colours, lighting, sky, scenery and atmosphere. There are 22: Cavern, Classic, Obsidian, Paper Model, Summit, Exploded Axon, Meadow, Survey Plate, Moss, Faroe, Abyss, Neon Contour, Data Wire, Dune, Relief Map, Glacier, Bedrock, Marble Topo, Watershed, Ember, Aurora and Synthwave.
 
 ![Obsidian, Paper Model, Meadow, Neon Contour, Glacier and Ember](docs/media/vibes.png)
 
+Each vibe also dresses the interface in one of ten styles, with its own typefaces, colours and materials: Studio, Forge, Atelier, Classical, Cartographer, Grove, Mirage, Arctic, Arcade and Terminal. The same typefaces set your title card and the layer labels.
+
+![The settings panel in the Studio, Forge, Atelier, Arcade and Terminal styles](docs/media/skins.png)
+
 The **Scene** panel holds the rest:
 
-- **Arrangement** places the sheets as a Stack, Side by side, Stairs, Spiral, Fan, Cascade, Ring, Petals or Tiles, and **Spacing** sets how far apart they sit.
+- **Arrangement** places the sheets as a Stack, Side by side, Stairs, Spiral, Fan, Cascade, Ring, Petals, Tiles or Halo, and **Spacing** sets how far apart they sit. **Halo** stands the sheets on one centre, facing you, and nests them as rings round your artwork.
 - **Objects** are the 3D scenery that belongs to each vibe, such as floating islands, canyons, icebergs, paper cranes, jellyfish and a retro sun. Show or hide them, move each one, and set how far they turn on the beat (**Beat turns**).
 - **Scene** sets terrain scale, animation, unplayed height, darkness, fog, bloom and grid density, and turns particles, sprinkles (stars, snow, embers, fireflies…) and layer labels on or off.
+- **Effects** react to the music (see [Effects](#10-effects)).
 - **Timeline** chooses **Whole song** or **Time window** (4–60 s), turns **Follow the DAW's transport** on or off, and sets the pitch axis: **Fit each layer** or **Shared range**, which lines up notes across sheets.
 - **Graphics** sets the quality: **Auto** steps down when the frame rate drops, or choose High, Medium or Low.
 
 ---
 
-## 9. Camera
+## 10. Effects
+
+**Scene → Effects** adds effects that fire with the music. Hits come from every visible layer. Drops are found in the master recording (or the first audio layer), so play the song through once to find them all.
+
+| Effect | What it does |
+|---|---|
+| **Hit flash** | A flash of light on every hit: kick, snare or note. |
+| **Colour split** | Red and blue pull apart on hits and drops. |
+| **Drop punch** | When the song drops: a zoom punch, a camera jolt and a flash. The build before it pushes slowly in. |
+| **Glitch** | Digital glitches on drops and the hardest hits. |
+| **Sparks** | Sparks fly off the sheets where the hits land. |
+| **Colour drift** | Colours drift round the colour wheel and jump on drops. |
+| **Film grain** and **VHS lines** | Texture over the whole picture. |
+| **Kaleidoscope** | Folds the view into 3, 4, 6 or 8 mirrored segments. |
+| **Mirror** | Mirrors the left half onto the right (**Sides**), the top onto the bottom (**Top**), or one quarter into all four (**Four**). |
+
+Effects follow the song's timeline, so a render shows them exactly where they happened in the preview.
+
+---
+
+## 11. Camera
 
 | Camera move | What it does |
 |---|---|
 | **Tour** | A cinematic tour of keyframed shots around the sheets and scenery, cutting on the bar lines. |
 | **Orbit** | Circles the sheets at a steady pace. |
 | **Zoom out** | Starts close on the sheets and pulls back to the whole scene. |
+| **Glide** | Skims low over the top sheet at the playhead, looking back along the music as it flows away. |
 | **Your view** | Keeps the camera where you put it, with optional drift and auto orbit. |
 
 - **Play the move live (K)** runs the camera move while you work. Drag to take over for a moment.
@@ -228,7 +286,26 @@ Renders always use the camera move you pick.
 
 ---
 
-## 10. Export videos and images
+## 12. Your artwork, title and logo
+
+The **Brand** tab (sliders button, bottom right) puts your release on the video.
+
+<p align="center"><img src="docs/media/brand.png" width="360" alt="A 9:16 video frame: Halo rings round the cover art, a title card and a logo"></p>
+
+**Artwork.** Click **Choose**, or drop an image anywhere on TIDAL.
+- **Show as** **Card** (a floating cover that turns to face the camera), **Vinyl** (a spinning record with your artwork as the label) or **Off**. In the **Halo** arrangement it sits in the middle of the rings. A Halo without artwork has a core of light that pulses with the bass.
+- **Size** and **Bass swell** set how big it is and how much it swells with the kick.
+- **Colour the layers from the artwork** picks the most striking colours from your cover for the sheets.
+
+**Title.** Type the **Artist** and **Song**. **Show** it **Intro** (it fades in, then out after about six seconds) or **Always**, and **Place** it at the bottom, centre or top. It's set in the vibe's typefaces, and on 9:16 it stays clear of the Reels and TikTok captions.
+
+**Logo.** Choose an image (a PNG with transparency works best), then set its **Corner**, **Size**, **Opacity** and **Bass pulse**.
+
+TIDAL reads PNG, JPEG, WebP, GIF and BMP images. The artwork and logo are saved in your DAW project. The title and logo appear in the view, in PNGs, renders and recordings.
+
+---
+
+## 13. Export videos and images
 
 Click the sliders button at the bottom right and choose the **Export** tab.
 
@@ -240,17 +317,19 @@ Draws every frame at exact timing and saves an MP4 (H.264 video, AAC audio). The
 
 | Option | Choices |
 |---|---|
-| **Frame** | **16:9 wide** for screens and YouTube, or **9:16 vertical** for Reels, Shorts and TikTok. |
-| **Camera** | Tour, Orbit, Zoom out or Your view. |
+| **Frame** | **16:9** for screens and YouTube, **9:16** for Reels, Shorts and TikTok, **4:5** for the tallest feed post Instagram allows, or **1:1** square. |
+| **Preview the frame here** | While **Export** is open, the view takes the video's shape. On 9:16 it marks the areas the Reels and TikTok buttons and captions cover. |
+| **Camera** | Tour, Orbit, Zoom out, Glide or Your view. |
 | **Soundtrack** | **Auto**: the master recording if there is one, else your soundtrack file, else the synth voices.<br>**Master**: what played through the master while your DAW played.<br>**File**: your soundtrack file, at its sync offset.<br>**Synth**: the MIDI layers played by TIDAL's synth voices.<br>**None**: a silent video. |
-| **Size** | 1920×1080 or 1280×720 (1080×1920 or 720×1280 vertical). |
+| **Size** | **4K**, **1080p** or **720p**: 3840×2160, 1920×1080 or 1280×720 for 16:9; 2160×3840, 1080×1920 or 720×1280 for 9:16; 2160×2700, 1080×1350 or 720×900 for 4:5; 2160×2160, 1080×1080 or 720×720 for 1:1. 4K takes about four times as long to render as 1080p. |
 | **FPS** | 30 or 60. |
+| **Length** | **Song**, or a **15 s**, **30 s** or **60 s** clip. For a clip, **Starts at** sets where it begins (snapping to the bar lines), **Best part** jumps to the fullest-sounding stretch of the song, and **From the drop** starts two bars before the first drop. |
 
-The video runs from 0:00 to the end of the song as TIDAL knows it: the longest recording, MIDI file or audio file. For a video of the whole song with the master as its sound, play the song through once in your DAW, or bounce it, before you render.
+A whole-song video runs from 0:00 to the end of the song as TIDAL knows it: the longest recording, MIDI file or audio file. For a video with the master as its sound, play the song through once in your DAW, or bounce it, before you render.
 
 ### Record live
 
-Records the view in real time, including anything you do with the camera while it records. **With this track's sound** adds the audio that plays through the master while you record. If your DAW is playing, the recording follows it, so start and stop playback there. Otherwise TIDAL can play one full pass from 0:00 on its own transport. Live recording needs a fast computer; **Render** gives smoother results on any machine.
+Records the view in real time at 1920×1080 (or the window's own size) for 16:9, or at 1080p or 720p for the other frames, including anything you do with the camera while it records. **With this track's sound** adds the audio that plays through the master while you record. If your DAW is playing, the recording follows it, so start and stop playback there. Otherwise TIDAL can play one full pass from 0:00 on its own transport. Live recording needs a fast computer; **Render** gives smoother results on any machine.
 
 ### Images
 
@@ -260,25 +339,26 @@ Records the view in real time, including anything you do with the camera while i
 
 Videos and images go to **Documents/TIDAL** by default. Use **Saves to → Change** to pick another folder, and **Open** to view it. When a file is saved, a message appears with **Show in folder**.
 
-Layer labels appear in PNGs, renders and recordings, while the interface panels stay out of them.
+Layer labels, the title and the logo appear in PNGs, renders and recordings, while the interface panels stay out of them.
 
 ---
 
-## 11. Full screen
+## 14. Full screen
 
 Press **F** or click the full-screen button to fill the screen TIDAL's window is on. Press **Esc** or **F** to come back. To use TIDAL as a live visual on a second screen, move its window there first, then press **F**. Your DAW keeps running behind it.
 
 ---
 
-## 12. Presets and saved projects
+## 15. Your presets and saved projects
 
-- **Presets** (in **Export**) save the whole look: the vibe, scene and camera settings and every layer's style. Presets are shared by every TIDAL in every project.
-- **Your DAW project remembers your setup**: each TIDAL's role, Send names and layers, layer sources, MIDI files (stored inside the project), audio file locations, all settings and the window size.
+- **Your presets** (in **Presets**, under the genre presets) save the whole look: the vibe, scene, effects, branding and camera settings and every layer's style. Type a name and click **Save**; click a saved preset to load it. They are shared by every TIDAL in every project on your computer. The song's title isn't part of a preset.
+- **Reset all visual settings** returns the look to TIDAL's defaults and keeps your layers, sources and title.
+- **Your DAW project remembers your setup**: each TIDAL's role, Send names and layers, layer sources, MIDI files, artwork and logo (stored inside the project), audio file locations, all settings and the window size.
 - **Recordings are not stored in the project**, because they can be very large. After you reopen a project, play the song once (or bounce it) to record it again.
 
 ---
 
-## 13. Keyboard shortcuts
+## 16. Keyboard shortcuts
 
 Press **?** inside TIDAL to see these at any time.
 
@@ -295,13 +375,14 @@ Press **?** inside TIDAL to see these at any time.
 | **C** | Reset the camera |
 | **O** | Auto orbit |
 | **K** | Play the camera move live |
+| **P** | Next genre preset (with **Shift**: the previous one) |
 | **?** | Keyboard shortcuts |
 
 The transport keys control TIDAL's own transport. While your DAW plays, use the DAW's transport instead.
 
 ---
 
-## 14. Troubleshooting
+## 17. Troubleshooting
 
 **The sheets stay flat.**
 TIDAL records while the DAW plays. Press play in your DAW and check that the meter (bottom right) moves. If it doesn't, the track TIDAL is on is silent at that point in the song.
@@ -326,6 +407,9 @@ Run **Install TIDAL.command** again, which also refreshes the Audio Unit cache, 
 **"TIDAL can't be opened" on macOS.**
 The download is still quarantined. Run the installer, or the `xattr` command from [macOS installation](#macos).
 
+**Drop punch never fires.**
+Drops are found in the master recording, or in the first audio layer when there's no master. Play the song through once (or bounce it) with TIDAL on the master. A song needs a clear rise in loudness and bass to count as a drop; every hit still fires the other effects.
+
 **My video has no sound.**
 Check **Export → Soundtrack**. **Master** needs the song to have played (or been bounced) with TIDAL on the master. **File** needs a soundtrack file. **Synth** needs MIDI layers.
 
@@ -334,7 +418,7 @@ Set **Scene → Graphics** to **Auto** or a lower level, close other heavy windo
 
 ---
 
-## 15. Credits
+## 18. Credits
 
 The scenery includes 3D models from [BlendSwap](https://blendswap.com):
 
@@ -347,6 +431,8 @@ The scenery includes 3D models from [BlendSwap](https://blendswap.com):
 | [Low Poly Tree Floating Island](https://blendswap.com/blend/18385) | utsavsharma | CC0 |
 | [Flying island](https://blendswap.com/blend/23253) | StephanTitanyan | CC0 |
 | [Low poly tiny planet](https://blendswap.com/blend/12191) | kavabanga | CC-BY |
+
+The interface is set in Unbounded, Instrument Sans, Martian Mono, Big Shoulders Display, Archivo, Bricolage Grotesque, IBM Plex Mono, Cinzel, Jost, Newsreader, Fraunces, Syne, Tilt Neon and Silkscreen, all under the SIL Open Font License (see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)).
 
 TIDAL is built with [JUCE](https://juce.com), [three.js](https://threejs.org), [React Three Fiber](https://github.com/pmndrs/react-three-fiber) and [Mediabunny](https://mediabunny.dev). VST is a registered trademark of Steinberg Media Technologies GmbH.
 

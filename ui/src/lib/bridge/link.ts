@@ -5,6 +5,7 @@ import type { AudioSlotInfo, InitData, LivePacket } from './protocol';
 import * as native from './native';
 import { engine } from '../audio/playbackEngine';
 import { ensureField, getField } from '../visualization/audioField';
+import { ARTWORK, LOGO, decodeImage } from '../brand/images';
 import { applyRemoteInstance, globalPrefsJson, presetsJson, restoreState, snapshotInstance, useSessionStore } from '../../store/sessionStore';
 
 /**
@@ -25,7 +26,7 @@ export const masterBass = {
 
 let backend: Backend | null = null;
 let seq = 0;
-let versions = { sources: 0, audio: 0, registry: 0, ui: 0 };
+let versions = { sources: 0, audio: 0, registry: 0, ui: 0, images: 0 };
 let audioGenerations: number[] = [];
 let applyingRemote = false;
 let started = false;
@@ -138,6 +139,10 @@ function handlePacket(p: LivePacket, blob: Uint8Array, receivedAt: number) {
     versions.registry = p.registryVersion;
     void refreshSources();
   }
+  if (p.imagesVersion !== undefined && p.imagesVersion !== versions.images) {
+    versions.images = p.imagesVersion;
+    void reloadBrandImages();
+  }
   if (p.audioVersion !== versions.audio) {
     versions.audio = p.audioVersion;
     void refreshAudio();
@@ -231,7 +236,8 @@ export async function startLink(): Promise<InitData | null> {
   });
 
   restoreState(init.ui || null, init.prefs || null, init.presets || null);
-  versions = { sources: init.sourcesVersion, audio: init.audioVersion, registry: init.registryVersion, ui: init.uiVersion };
+  versions = { sources: init.sourcesVersion, audio: init.audioVersion, registry: init.registryVersion, ui: init.uiVersion, images: init.imagesVersion ?? 0 };
+  if (init.images?.length) void reloadBrandImages();
   seq = init.liveSeq;
 
   const store = useSessionStore.getState();
@@ -261,4 +267,26 @@ export function capturedBassAt(t: number): number | null {
   if (!(x >= 0) || x >= masterBass.length - 1) return null;
   const i = Math.floor(x);
   return masterBass.data[i] + (masterBass.data[i + 1] - masterBass.data[i]) * (x - i);
+}
+
+/** Your artwork and logo, from the project (after a load, or when the other window changed them). */
+let imageLoad = 0;
+export async function reloadBrandImages() {
+  const b = backend;
+  if (!b) return;
+  const load = ++imageLoad;
+  const images = await Promise.all(
+    [ARTWORK, LOGO].map(async (slot) => {
+      try {
+        const bytes = new Uint8Array(await b.fetchBinary(`api/image/${slot}`));
+        return bytes.length ? await decodeImage(bytes, slot === ARTWORK ? 'Artwork' : 'Logo') : null;
+      } catch {
+        return null;
+      }
+    }),
+  );
+  if (load !== imageLoad) return images.forEach((img) => img && URL.revokeObjectURL(img.url));
+  const old = useSessionStore.getState().brand;
+  for (const img of [old.artwork, old.logo]) if (img) URL.revokeObjectURL(img.url);
+  useSessionStore.setState({ brand: { artwork: images[0], logo: images[1] } });
 }

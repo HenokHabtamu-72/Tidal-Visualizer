@@ -281,6 +281,39 @@ TidalProcessor::MidiFile TidalProcessor::getMidi (int layer) const
     return midi[(size_t) layer];
 }
 
+void TidalProcessor::setImage (int slot, const juce::String& name, const juce::String& mime, const juce::MemoryBlock& data)
+{
+    if (slot < 0 || slot >= kNumImages || data.getSize() == 0 || data.getSize() > kMaxImageBytes)
+        return;
+
+    {
+        const juce::ScopedLock sl (modelLock);
+        images[(size_t) slot] = { name, mime, data };
+    }
+    ++imagesVersion;
+}
+
+void TidalProcessor::clearImage (int slot)
+{
+    if (slot < 0 || slot >= kNumImages)
+        return;
+
+    {
+        const juce::ScopedLock sl (modelLock);
+        images[(size_t) slot] = {};
+    }
+    ++imagesVersion;
+}
+
+TidalProcessor::Image TidalProcessor::getImage (int slot) const
+{
+    if (slot < 0 || slot >= kNumImages)
+        return {};
+
+    const juce::ScopedLock sl (modelLock);
+    return images[(size_t) slot];
+}
+
 //==============================================================================
 void TidalProcessor::loadAudioFile (int slot, const juce::File& file, AudioDone onDone)
 {
@@ -645,6 +678,19 @@ void TidalProcessor::getStateInformation (juce::MemoryBlock& destData)
             }
         }
 
+        for (int i = 0; i < kNumImages; ++i)
+        {
+            const auto& img = images[(size_t) i];
+            if (img.data.getSize() > 0)
+            {
+                auto* ie = root.createNewChildElement ("Image");
+                ie->setAttribute ("slot", i);
+                ie->setAttribute ("name", img.name);
+                ie->setAttribute ("mime", img.mime);
+                ie->addTextElement (img.data.toBase64Encoding());
+            }
+        }
+
         for (int i = 0; i <= kSoundtrackSlot; ++i)
         {
             const auto& a = audio[(size_t) i];
@@ -711,7 +757,19 @@ void TidalProcessor::setStateInformation (const void* data, int sizeInBytes)
             if (i >= 0 && i <= kSoundtrackSlot)
                 audioToLoad.emplace_back (i, e->getStringAttribute ("path"), e->getDoubleAttribute ("offset", 0.0));
         }
+
+        for (auto& img : images)
+            img = {};
+        for (auto* e : xml->getChildWithTagNameIterator ("Image"))
+        {
+            const auto i = e->getIntAttribute ("slot", -1);
+            juce::MemoryBlock block;
+            if (i >= 0 && i < kNumImages && block.fromBase64Encoding (e->getAllSubText().trim()) && block.getSize() <= kMaxImageBytes)
+                images[(size_t) i] = { e->getStringAttribute ("name"), e->getStringAttribute ("mime", "image/png"), block };
+        }
     }
+
+    ++imagesVersion;
 
     ++sourcesVersion;
     ++uiStateVersion;

@@ -36,6 +36,14 @@ export const frame = {
   bass: 0,
   /** Playhead position inside the window view (eases between CURSOR_FRACTION and LIVE_CURSOR_FRACTION). */
   cursor: CURSOR_FRACTION,
+  /** The latest hit (onset) on any visible layer: jumps to its strength, decays within ~0.2 s. */
+  hit: 0,
+  /** Gathered by the sheets during a frame; becomes `hit` on the next one. */
+  hitAcc: 0,
+  /** 1 at a drop, easing out over ~1.5 s (see lib/visualization/musicEvents). */
+  drop: 0,
+  /** Rises over the 4 s before a drop. */
+  build: 0,
 };
 
 export interface FrameInput {

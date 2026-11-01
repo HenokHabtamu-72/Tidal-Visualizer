@@ -1,10 +1,12 @@
 import { useMemo, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { motion } from 'framer-motion';
-import { Camera, Circle, Eye, EyeOff, FolderOpen, Radio, RotateCcw, Save, Square, Trash, X } from 'lucide-react';
+import { Camera, Circle, Eye, EyeOff, FolderOpen, ImageIcon, Palette, Radio, RotateCcw, Square, Trash, Upload, X } from 'lucide-react';
 import type { Quality } from '../../types';
 import { supportedVideoFormats, videoSize } from '../../lib/export/capture';
-import type { Aspect } from '../../lib/export/capture';
+import type { Aspect, VideoSize } from '../../lib/export/capture';
+import { getField } from '../../lib/visualization/audioField';
+import { analyse, bestWindow } from '../../lib/visualization/musicEvents';
 import { summarizeTempo } from '../../lib/midi/timeline';
 import { formatTime } from '../../lib/format';
 import { VIBES } from '../../lib/visualization/vibes';
@@ -15,10 +17,15 @@ import type { ObjectEdit, SceneObject } from '../../lib/visualization/sceneObjec
 import { ArrangementIcon } from './thumbnails';
 import models from '../../assets/models/models.json';
 import { useSessionStore, useVibe } from '../../store/sessionStore';
-import type { SoundtrackChoice } from '../../store/sessionStore';
+import type { ArtworkShow, MirrorMode, SoundtrackChoice } from '../../store/sessionStore';
+import { ARTWORK, LOGO } from '../../lib/brand/images';
+import type { ImageSlot } from '../../lib/brand/images';
+import type { LogoCorner, TitlePlace, TitleShow } from '../../lib/brand/overlay';
 import { IconButton, Section, Segmented, Slider, Toggle } from './controls';
+import { GenrePresetSection, SavedPresetSection } from './PresetGallery';
 import { renderVideo, resolveSoundtrack, startRecording, stopRecording } from './recording';
 import { chooseExportFolder, openExportFolder, openUrl, setMode } from '../../lib/bridge/native';
+import { displayStyle, skinOf } from '../../lib/theme/skins';
 
 const pct = (v: number) => `${Math.round(v * 100)}%`;
 const x2 = (v: number) => `${v.toFixed(2)}×`;
@@ -117,46 +124,6 @@ function TempoSection() {
   );
 }
 
-function PresetSection() {
-  const presets = useSessionStore((s) => s.presets);
-  const { savePreset, loadPreset, deletePreset, resetDefaults } = useSessionStore.getState();
-  const [name, setName] = useState('');
-  return (
-    <Section title="Presets" sub="Save the look.">
-      <form
-        className="inline-form"
-        onSubmit={(e) => {
-          e.preventDefault();
-          savePreset(name);
-          setName('');
-        }}
-      >
-        <input className="text" placeholder="Preset name" aria-label="Preset name" value={name} maxLength={32} onChange={(e) => setName(e.target.value)} />
-        <button type="submit" className="btn">
-          <Save size={14} /> Save
-        </button>
-      </form>
-      {presets.length > 0 && (
-        <ul className="preset-list">
-          {presets.map((p) => (
-            <li key={p.id}>
-              <button type="button" className="preset-name" onClick={() => loadPreset(p.id)} title="Load preset">
-                {p.name}
-              </button>
-              <IconButton size="sm" tip="Delete preset" tipSide="left" onClick={() => deletePreset(p.id)}>
-                <Trash size={12} />
-              </IconButton>
-            </li>
-          ))}
-        </ul>
-      )}
-      <button type="button" className="text-btn" onClick={resetDefaults}>
-        <RotateCcw size={12} /> Reset all visual settings
-      </button>
-    </Section>
-  );
-}
-
 const SOUNDTRACKS: { value: SoundtrackChoice; label: string; hint: string }[] = [
   { value: 'auto', label: 'Auto', hint: 'The master recording if there is one, else your soundtrack file, else the synth voices' },
   { value: 'master', label: 'Master', hint: 'What passed through this track while your DAW played' },
@@ -214,29 +181,68 @@ function ExportFolder() {
   );
 }
 
+const FRAMES: { value: Aspect; label: string; hint: string }[] = [
+  { value: '16:9', label: '16:9', hint: 'Wide, for screens and YouTube' },
+  { value: '9:16', label: '9:16', hint: 'Vertical, for Reels, Shorts and TikTok' },
+  { value: '4:5', label: '4:5', hint: 'Portrait feed post: the tallest Instagram allows in the feed' },
+  { value: '1:1', label: '1:1', hint: 'Square feed post' },
+];
+
+/** Clip lengths (seconds); 0 = the whole song. */
+const LENGTHS = [
+  { value: '0', label: 'Song', hint: 'The whole song' },
+  { value: '15', label: '15 s', hint: 'A 15-second clip' },
+  { value: '30', label: '30 s', hint: 'A 30-second clip' },
+  { value: '60', label: '60 s', hint: 'A 60-second clip' },
+];
+
+/** The song's drops and its most intense stretch, from the master (or the first audio layer). */
+function songMoments(clip: number, bpm: number) {
+  const s = useSessionStore.getState();
+  for (const key of ['main', ...s.timeline.audioKeys]) {
+    const f = key ? getField(key) : null;
+    if (!f?.hasData) continue;
+    const { energy, drops } = analyse(f);
+    return { best: clip > 0 ? bestWindow(energy, clip, bpm) : 0, drops };
+  }
+  return { best: 0, drops: [] as number[] };
+}
+
 function ExportSection() {
   const formats = useMemo(supportedVideoFormats, []);
   const canRender = typeof VideoEncoder !== 'undefined';
   const recording = useSessionStore((s) => s.recording);
   const duration = useSessionStore((s) => s.timeline.duration);
+  const bpm = useSessionStore((s) => s.timeline.bpm);
   const hostDriven = useSessionStore((s) => s.hostDriven);
   const choice = useSessionStore((s) => s.soundtrack);
   const takeScreenshot = useSessionStore((s) => s.takeScreenshot);
   const cameraMove = useSessionStore((s) => s.settings.cameraMove);
+  const aspect = useSessionStore((s) => s.exportAspect);
+  const framePreview = useSessionStore((s) => s.framePreview);
+  const setUi = useSessionStore((s) => s.setUi);
   const [mode, setMode] = useState<'render' | 'live'>(canRender ? 'render' : 'live');
-  const [aspect, setAspect] = useState<Aspect>('16:9');
-  const [renderSize, setRenderSize] = useState<'1080p' | '720p'>('1080p');
+  const [renderSize, setRenderSize] = useState<VideoSize>('1080p');
   const [size, setSize] = useState<'viewport' | '1080p' | '720p'>('1080p');
-  // A 9:16 recording needs a fixed size; the window itself is (almost always) landscape.
-  const liveSize = aspect === '9:16' && size === 'viewport' ? '1080p' : size;
-  const dims = (v: '1080p' | '720p') => Object.values(videoSize(v, aspect)).join('×');
+  // Only a wide video can be the window itself; other frames record at a fixed size.
+  const liveSize = aspect !== '16:9' && size === 'viewport' ? '1080p' : size;
+  const dims = (v: VideoSize) => Object.values(videoSize(v, aspect)).join('×');
   const [fps, setFps] = useState('60');
   const [format, setFormat] = useState(formats[0]?.mime ?? '');
   const [fromStart, setFromStart] = useState(true);
   const [withAudio, setWithAudio] = useState(true);
+  const [clip, setClip] = useState(0);
+  const [clipStart, setClipStart] = useState<number | null>(null);
   const chosen = formats.find((f) => f.mime === format) ?? formats[0];
   const resolved = resolveSoundtrack(choice);
   const soundLabel = resolved === 'master' ? ' + master' : resolved === 'file' ? ' + your audio' : resolved === 'synth' ? ' + synth audio' : '';
+  const moments = useMemo(() => songMoments(clip, bpm), [clip, bpm, duration]);
+  const bar = 240 / Math.min(300, Math.max(30, bpm || 120));
+  const latest = Math.max(0, duration - clip);
+  const start = clip > 0 ? Math.min(latest, clipStart ?? moments.best) : 0;
+  const length = clip > 0 ? Math.min(clip, duration + 1 - start) : duration + 1;
+  // The build leading into a drop belongs in the clip: start two bars before it.
+  const fromDrop = moments.drops.find((d) => d > 2 * bar + 1) ?? moments.drops[0];
 
   return (
     <Section title="Export" sub="Labels included.">
@@ -254,30 +260,52 @@ function ExportSection() {
           ]}
         />
       )}
-      <Segmented
-        label="Frame"
-        value={aspect}
-        onChange={setAspect}
-        options={[
-          { value: '16:9', label: '16:9 wide', hint: 'Landscape, for screens and YouTube' },
-          { value: '9:16', label: '9:16 vertical', hint: 'Portrait, for phones: Reels, Shorts, TikTok' },
-        ]}
-      />
+      <Segmented label="Frame" value={aspect} onChange={(exportAspect) => setUi({ exportAspect })} options={FRAMES} />
+      <Toggle label="Preview the frame here" checked={framePreview} onChange={(v) => setUi({ framePreview: v })} hint="While Export is open, the view takes the video's shape (with the Reels and TikTok button areas on 9:16)" />
       <CameraMoveField label="Camera" />
       <VibrationSlider />
       {mode === 'render' ? (
         <>
           <SoundtrackField />
           <div className="grid-2">
-            <Segmented label="Size" value={renderSize} onChange={setRenderSize} options={[{ value: '1080p', label: dims('1080p') }, { value: '720p', label: dims('720p') }]} />
+            <Segmented label="Size" value={renderSize} onChange={setRenderSize} options={[{ value: '2160p', label: '4K', hint: dims('2160p') }, { value: '1080p', label: dims('1080p') }, { value: '720p', label: dims('720p') }]} />
             <Segmented label="FPS" value={fps} onChange={setFps} options={[{ value: '30', label: '30' }, { value: '60', label: '60' }]} />
           </div>
-          <button type="button" className="btn wide primary" onClick={() => void renderVideo({ size: renderSize, aspect, fps: Number(fps), camera: cameraMove, soundtrack: choice })}>
-            <Circle size={12} /> Render video ({formatTime(duration + 1)}){soundLabel}
+          <Segmented
+            label="Length"
+            value={String(clip)}
+            onChange={(v) => {
+              setClip(Number(v));
+              setClipStart(null);
+            }}
+            options={LENGTHS}
+          />
+          {clip > 0 && (
+            <>
+              <Slider label="Starts at" value={start} min={0} max={Math.max(0.01, latest)} step={0.01} onChange={(v) => setClipStart(Math.round(v / bar) * bar)} format={(v) => formatTime(v)} hint="Snaps to the bar lines" />
+              <div className="row-actions">
+                <button type="button" className="text-btn" onClick={() => setClipStart(moments.best)} title="The fullest-sounding stretch of the song">
+                  Best part
+                </button>
+                <button type="button" className="text-btn" disabled={fromDrop === undefined} onClick={() => fromDrop !== undefined && setClipStart(Math.max(0, fromDrop - 2 * bar))} title="Two bars of build, then the drop">
+                  From the drop
+                </button>
+                <span className="small">
+                  {formatTime(start)}–{formatTime(start + length)}
+                </span>
+              </div>
+            </>
+          )}
+          <button
+            type="button"
+            className="btn wide primary"
+            onClick={() => void renderVideo({ size: renderSize, aspect, fps: Number(fps), camera: cameraMove, soundtrack: choice, start, length: clip > 0 ? length : undefined })}
+          >
+            <Circle size={12} /> Render {clip > 0 ? `${clip} s clip` : `video (${formatTime(duration + 1)})`}
+            {soundLabel}
           </button>
           <p className="small">
-            Draws every frame at exact timing and saves an MP4. Smooth even on a slow laptop; slower machines just take longer. Captured audio layers play back exactly as
-            recorded.
+            Draws every frame at exact timing and saves an MP4. Smooth even on a slow laptop; slower machines just take longer{renderSize === '2160p' ? ', and 4K takes about four times as long as 1080p' : ''}.
           </p>
         </>
       ) : !canRender && formats.length === 0 ? (
@@ -366,7 +394,7 @@ function VibeSection() {
             type="button"
             className={`vibe ${v.id === current ? 'is-active' : ''}`}
             aria-pressed={v.id === current}
-            title={`${v.name} · based on “${v.ref}” · recolours the layers`}
+            title={`${v.name} · based on “${v.ref}” · ${skinOf(v.id).name} interface · recolours the layers`}
             onClick={() => setVibe(v.id)}
           >
             <span
@@ -377,8 +405,10 @@ function VibeSection() {
                 <i key={i} style={{ '--c': c, '--i': i } as CSSProperties} />
               ))}
             </span>
-            <span className="vibe-name">{v.name}</span>
-            <span className="vibe-ref">{v.ref}</span>
+            <span className="vibe-name" style={displayStyle(skinOf(v.id), 12.5)}>
+              {v.name}
+            </span>
+            <span className="vibe-ref">{skinOf(v.id).name}</span>
           </button>
         ))}
       </div>
@@ -404,7 +434,7 @@ function ArrangementSection() {
             aria-checked={a.id === arrangement}
             className={`arrange-tile ${a.id === arrangement ? 'is-active' : ''}`}
             title={a.hint}
-            onClick={() => setSettings({ arrangement: a.id })}
+            onClick={() => useSessionStore.getState().setArrangement(a.id)}
           >
             <ArrangementIcon id={a.id} count={count} />
             <span>{a.name}</span>
@@ -524,9 +554,131 @@ function CaptureRow() {
   );
 }
 
+const KALEIDO = [
+  { value: '0', label: 'Off' },
+  { value: '3', label: '3' },
+  { value: '4', label: '4' },
+  { value: '6', label: '6' },
+  { value: '8', label: '8' },
+];
+const MIRROR: { value: MirrorMode; label: string; hint: string }[] = [
+  { value: 'off', label: 'Off', hint: 'No mirroring' },
+  { value: 'x', label: 'Sides', hint: 'The left half mirrored onto the right' },
+  { value: 'y', label: 'Top', hint: 'The top half mirrored onto the bottom' },
+  { value: 'xy', label: 'Four', hint: 'One quarter mirrored into all four' },
+];
+
+/** Effects that answer the music: hits are onsets on any visible layer, drops are found in the master. */
+function EffectsSection() {
+  const s = useSessionStore((st) => st.settings);
+  const setSettings = useSessionStore((st) => st.setSettings);
+  return (
+    <Section title="Effects" sub="Hit by the music.">
+      <Slider label="Hit flash" value={s.fxFlash} min={0} max={1} onChange={(v) => setSettings({ fxFlash: v })} format={pct} hint="A flash of light on every hit (kick, snare, note)" />
+      <Slider label="Colour split" value={s.fxSplit} min={0} max={1} onChange={(v) => setSettings({ fxSplit: v })} format={pct} hint="Red and blue pull apart on hits and drops" />
+      <Slider label="Drop punch" value={s.fxDrop} min={0} max={1} onChange={(v) => setSettings({ fxDrop: v })} format={pct} hint="When the song drops: a zoom punch, a jolt and a flash; the build before it pushes slowly in" />
+      <Slider label="Glitch" value={s.fxGlitch} min={0} max={1} onChange={(v) => setSettings({ fxGlitch: v })} format={pct} hint="Digital glitches on drops and the hardest hits" />
+      <Slider label="Sparks" value={s.fxSparks} min={0} max={1} onChange={(v) => setSettings({ fxSparks: v })} format={pct} hint="Sparks fly off the sheets on hits" />
+      <Slider label="Colour drift" value={s.fxHue} min={0} max={1} onChange={(v) => setSettings({ fxHue: v })} format={pct} hint="Colours drift round the wheel and jump on drops" />
+      <Slider label="Film grain" value={s.fxGrain} min={0} max={1} onChange={(v) => setSettings({ fxGrain: v })} format={pct} />
+      <Slider label="VHS lines" value={s.fxScanlines} min={0} max={1} onChange={(v) => setSettings({ fxScanlines: v })} format={pct} />
+      <Segmented label="Kaleidoscope" value={String(s.fxKaleido)} onChange={(v) => setSettings({ fxKaleido: Number(v) })} options={KALEIDO} />
+      <Segmented label="Mirror" value={s.fxMirror} onChange={(fxMirror) => setSettings({ fxMirror })} options={MIRROR} />
+      <p className="small">Hits come from every visible layer. Drops are found in the master recording (or the first audio layer), so play the song through once to find them all.</p>
+    </Section>
+  );
+}
+
+const ARTWORK_SHOW: { value: ArtworkShow; label: string; hint: string }[] = [
+  { value: 'off', label: 'Off', hint: 'Keep the artwork out of the scene' },
+  { value: 'card', label: 'Card', hint: 'A floating cover (round, in the centre of a Halo)' },
+  { value: 'vinyl', label: 'Vinyl', hint: 'A spinning record with your artwork as its label' },
+];
+const TITLE_SHOW: { value: TitleShow; label: string; hint: string }[] = [
+  { value: 'off', label: 'Off', hint: 'No title' },
+  { value: 'intro', label: 'Intro', hint: 'Fades in at the start, holds about five seconds, fades out' },
+  { value: 'always', label: 'Always', hint: 'Stays on for the whole video' },
+];
+const TITLE_PLACE: { value: TitlePlace; label: string; hint: string }[] = [
+  { value: 'bottom', label: 'Bottom', hint: 'Lower left (above the captions on 9:16)' },
+  { value: 'center', label: 'Centre', hint: 'Large, in the middle' },
+  { value: 'top', label: 'Top', hint: 'Upper left' },
+];
+const LOGO_CORNERS: { value: LogoCorner; label: string; hint: string }[] = [
+  { value: 'off', label: 'Off', hint: 'No logo' },
+  { value: 'tl', label: 'Top L', hint: 'Top left' },
+  { value: 'tr', label: 'Top R', hint: 'Top right' },
+  { value: 'bl', label: 'Bot L', hint: 'Bottom left' },
+  { value: 'br', label: 'Bot R', hint: 'Bottom right' },
+];
+
+function BrandImageRow({ slot, label }: { slot: ImageSlot; label: string }) {
+  const image = useSessionStore((s) => (slot === ARTWORK ? s.brand.artwork : s.brand.logo));
+  const { pickBrandImage, clearBrandImage } = useSessionStore.getState();
+  return (
+    <div className="brand-image">
+      <span className={`brand-thumb ${slot === ARTWORK ? 'is-art' : 'is-logo'}`}>{image ? <img src={image.url} alt="" /> : <ImageIcon size={16} />}</span>
+      <div className="brand-image-text">
+        <span className="field-label">{label}</span>
+        <span className="small">{image ? `${image.width}×${image.height}` : slot === ARTWORK ? 'PNG or JPEG, square works best' : 'PNG with transparency works best'}</span>
+      </div>
+      <button type="button" className="text-btn" onClick={() => void pickBrandImage(slot)}>
+        <Upload size={12} /> {image ? 'Change' : 'Choose'}
+      </button>
+      {image && (
+        <button type="button" className="text-btn danger" onClick={() => void clearBrandImage(slot)}>
+          <Trash size={12} /> Remove
+        </button>
+      )}
+    </div>
+  );
+}
+
+function BrandSection() {
+  const s = useSessionStore((st) => st.settings);
+  const hasArt = useSessionStore((st) => !!st.brand.artwork);
+  const { setSettings, coloursFromArtwork } = useSessionStore.getState();
+  return (
+    <>
+      <Section title="Artwork" sub="Your cover in the scene.">
+        <BrandImageRow slot={ARTWORK} label="Cover art" />
+        <Segmented label="Show as" value={s.artworkShow} onChange={(artworkShow) => setSettings({ artworkShow })} options={ARTWORK_SHOW} />
+        <Slider label="Size" value={s.artworkSize} min={0.5} max={2} onChange={(v) => setSettings({ artworkSize: v })} format={x2} />
+        <Slider label="Bass swell" value={s.artworkPulse} min={0} max={1} onChange={(v) => setSettings({ artworkPulse: v })} format={pct} />
+        <button type="button" className="btn wide" disabled={!hasArt} onClick={coloursFromArtwork}>
+          <Palette size={14} /> Colour the layers from the artwork
+        </button>
+        <p className="small">Drop an image anywhere to use it as your artwork. In the Halo arrangement it sits in the middle of the rings.</p>
+      </Section>
+      <Section title="Title" sub="Over your videos.">
+        <label className="field is-stacked">
+          <span className="field-label">Artist</span>
+          <input className="text" id="title-artist" value={s.titleArtist} maxLength={60} placeholder="Artist name" onChange={(e) => setSettings({ titleArtist: e.target.value })} />
+        </label>
+        <label className="field is-stacked">
+          <span className="field-label">Song</span>
+          <input className="text" id="title-track" value={s.titleTrack} maxLength={80} placeholder="Song title" onChange={(e) => setSettings({ titleTrack: e.target.value })} />
+        </label>
+        <Segmented label="Show" value={s.titleShow} onChange={(titleShow) => setSettings({ titleShow })} options={TITLE_SHOW} />
+        <Segmented label="Place" value={s.titlePlace} onChange={(titlePlace) => setSettings({ titlePlace })} options={TITLE_PLACE} />
+        <p className="small">Set in this vibe’s typefaces. Shown in the view, PNGs, renders and recordings.</p>
+      </Section>
+      <Section title="Logo" sub="Your mark in a corner.">
+        <BrandImageRow slot={LOGO} label="Logo" />
+        <Segmented label="Corner" value={s.logoCorner} onChange={(logoCorner) => setSettings({ logoCorner })} options={LOGO_CORNERS} />
+        <Slider label="Size" value={s.logoSize} min={0.05} max={0.3} onChange={(v) => setSettings({ logoSize: v })} format={pct} />
+        <Slider label="Opacity" value={s.logoOpacity} min={0.1} max={1} onChange={(v) => setSettings({ logoOpacity: v })} format={pct} />
+        <Slider label="Bass pulse" value={s.logoPulse} min={0} max={1} onChange={(v) => setSettings({ logoPulse: v })} format={pct} hint="The logo swells with the kick and bass" />
+      </Section>
+    </>
+  );
+}
+
 const TABS = [
+  { value: 'presets', label: 'Presets' },
   { value: 'vibe', label: 'Vibe' },
   { value: 'scene', label: 'Scene' },
+  { value: 'brand', label: 'Brand' },
   { value: 'export', label: 'Export' },
 ] as const;
 
@@ -552,6 +704,13 @@ export function SettingsPanel() {
         </IconButton>
       </header>
       <div className="module-scroll">
+        {tab === 'presets' && (
+          <>
+            <GenrePresetSection />
+            <SavedPresetSection />
+          </>
+        )}
+
         {tab === 'vibe' && <VibeSection />}
 
         {tab === 'scene' && (
@@ -572,6 +731,8 @@ export function SettingsPanel() {
                 <Toggle label="Layer labels" checked={s.labels} onChange={(v) => setSettings({ labels: v })} hint="“01 - Name” beside each sheet; included in PNG, render and recording" />
               </div>
             </Section>
+
+            <EffectsSection />
 
             <ObjectsSection />
 
@@ -647,10 +808,11 @@ export function SettingsPanel() {
           </>
         )}
 
+        {tab === 'brand' && <BrandSection />}
+
         {tab === 'export' && (
           <>
             <ExportSection />
-            <PresetSection />
             <InstanceSection />
           </>
         )}

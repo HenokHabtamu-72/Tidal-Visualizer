@@ -1,23 +1,24 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 import { readable } from '../../lib/visualization/vibes';
+import { labelFonts, skinOf } from '../../lib/theme/skins';
 import { useSessionStore, useVibe } from '../../store/sessionStore';
 
-/** The interface font (the same system stack as three.tools). */
-const FONT = '-apple-system, system-ui, BlinkMacSystemFont, sans-serif';
 /** Texture font size; drawn large, shown small, so it stays crisp in 1080p renders. */
 const PX = 48;
 /** Label height as a share of the viewport height, so the preview and a 1080p render frame it alike. */
 const SCREEN_HEIGHT = 0.026;
 
-function drawLabel(num: string, name: string, numColor: string, textColor: string) {
+type Fonts = ReturnType<typeof labelFonts>;
+
+function drawLabel(num: string, name: string, numColor: string, textColor: string, fonts: Fonts) {
   const canvas = document.createElement('canvas');
   const ctx = canvas.getContext('2d')!;
-  const rest = ` - ${name}`;
-  ctx.font = `700 ${PX}px ${FONT}`;
+  const rest = ` - ${fonts.upper ? name.toUpperCase() : name}`;
+  ctx.font = fonts.num;
   const numW = ctx.measureText(num).width;
-  ctx.font = `600 ${PX}px ${FONT}`;
+  ctx.font = fonts.name;
   const restW = ctx.measureText(rest).width;
   const lead = PX * 1.1;
   const h = Math.ceil(PX * 1.5);
@@ -29,16 +30,31 @@ function drawLabel(num: string, name: string, numColor: string, textColor: strin
   ctx.fillRect(PX * 0.2, h / 2 - 1.5, lead - PX * 0.5, 3);
   ctx.globalAlpha = 1;
   ctx.textBaseline = 'middle';
-  ctx.font = `700 ${PX}px ${FONT}`;
+  ctx.font = fonts.num;
   ctx.fillStyle = numColor;
   ctx.fillText(num, lead, h / 2);
-  ctx.font = `600 ${PX}px ${FONT}`;
+  ctx.font = fonts.name;
   ctx.fillStyle = textColor;
   ctx.fillText(rest, lead + numW, h / 2);
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.anisotropy = 4;
   return { texture, aspect: canvas.width / h };
+}
+
+/** The skin's label fonts, once they can draw (canvas text falls back silently otherwise). */
+function useLabelFonts(vibeId: string): Fonts {
+  const fonts = useMemo(() => labelFonts(skinOf(vibeId), PX), [vibeId]);
+  const [ready, setReady] = useState<Fonts | null>(null);
+  useEffect(() => {
+    let live = true;
+    const load = typeof document !== 'undefined' && document.fonts ? Promise.all([document.fonts.load(fonts.num), document.fonts.load(fonts.name)]) : Promise.resolve();
+    void load.catch(() => undefined).then(() => live && setReady(fonts));
+    return () => {
+      live = false;
+    };
+  }, [fonts]);
+  return ready ?? fonts;
 }
 
 /**
@@ -50,11 +66,12 @@ export function SheetLabel({ index, position }: { index: number; position: [numb
   const color = useSessionStore((s) => s.layers[index].visual.color);
   const show = useSessionStore((s) => s.settings.labels);
   const vibe = useVibe();
+  const fonts = useLabelFonts(vibe.id);
   const sprite = useRef<THREE.Sprite>(null);
   const numColor = readable(color, vibe.sky[1], vibe.text);
   const label = useMemo(
-    () => drawLabel(String(index + 1).padStart(2, '0'), name, numColor, vibe.text),
-    [index, name, numColor, vibe.text],
+    () => drawLabel(String(index + 1).padStart(2, '0'), name, numColor, vibe.text, fonts),
+    [index, name, numColor, vibe.text, fonts],
   );
   useEffect(() => () => label.texture.dispose(), [label]);
   const anchor = useMemo(() => new THREE.Vector3(), []);

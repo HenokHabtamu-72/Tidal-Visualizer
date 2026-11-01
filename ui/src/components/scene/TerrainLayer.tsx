@@ -12,6 +12,7 @@ import { engine } from '../../lib/audio/playbackEngine';
 import type { Vibe } from '../../lib/visualization/vibes';
 import { QUALITY, qualityLevel, useSessionStore, useVibe } from '../../store/sessionStore';
 import { SheetLabel } from './SheetLabel';
+import { Sparks } from './Sparks';
 
 /** Thickness of the side walls under solid sheets. */
 const SIDE_DEPTH = 0.34;
@@ -199,6 +200,7 @@ export function TerrainLayer({ index }: { index: number }) {
   const arrangement = useSessionStore((s) => s.settings.arrangement);
   const spacing = useSessionStore((s) => s.settings.layerSpacing);
   const vibe = useVibe();
+  const sparks = useSessionStore((st) => st.settings.fxSparks > 0);
   const group = useRef<THREE.Group>(null);
   const shape = shapeIndex(shapeId);
   const closed = isClosedShape(shapeId);
@@ -349,8 +351,14 @@ export function TerrainLayer({ index }: { index: number }) {
       );
       if (visible) {
         let e = 0;
-        for (let k = 0; k < n; k++) e += pulses[k * 4 + 3] * Math.exp(-pulses[k * 4 + 2] * 3);
+        let hit = 0;
+        for (let k = 0; k < n; k++) {
+          const [age, amp] = [pulses[k * 4 + 2], pulses[k * 4 + 3]];
+          e += amp * Math.exp(-age * 3);
+          if (age >= 0) hit = Math.max(hit, amp * Math.exp(-age * 14));
+        }
         frame.energyAcc += e * 0.12 * v.intensity;
+        frame.hitAcc = Math.max(frame.hitAcc, hit * Math.min(1, v.intensity));
       }
     }
     u.uPulseCount.value = n;
@@ -363,6 +371,7 @@ export function TerrainLayer({ index }: { index: number }) {
       {vibe.style === 'solid' && vibe.sides && !closed && <SideWalls vibe={vibe} fogDensity={fogDensity} shape={shape} amount={amount} />}
       {vibe.brackets && !closed && <Brackets color={vibe.style === 'glow' ? color : vibe.text} shape={shape} amount={amount} />}
       <SheetLabel index={index} position={labelAt} />
+      {sparks && <Sparks terrain={material} color={color} />}
     </group>
   );
 }
