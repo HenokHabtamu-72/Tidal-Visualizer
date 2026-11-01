@@ -2,12 +2,13 @@ name: Build plug-ins
 
 # Builds TIDAL for Windows (VST3) and macOS (VST3 + AU, universal), tests both builds in a
 # plug-in host (including the web interface inside the plug-in), then commits the zipped
-# plug-ins to Plugins/ on the branch that was built.
+# plug-ins to Plugins/ on main. Runs when the plug-in or interface code changes on main,
+# or by hand (Actions -> Build plug-ins -> Run workflow).
 
 on:
   workflow_dispatch:
   push:
-    branches: [claude/gifted-sagan-jzbgui]
+    branches: [main]
     paths: ['plugin/**', 'ui/**', '.github/workflows/build.yml']
 
 concurrency:
