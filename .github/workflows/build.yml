@@ -1,0 +1,193 @@
+name: Build plug-ins
+
+# Builds TIDAL for Windows (VST3) and macOS (VST3 + AU, universal), tests both builds in a
+# plug-in host (including the web interface inside the plug-in), then commits the zipped
+# plug-ins to Plugins/ on main. Runs when the plug-in or interface code changes on main,
+# or by hand (Actions -> Build plug-ins -> Run workflow).
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['plugin/**', 'ui/**', '.github/workflows/build.yml']
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  JUCE_TAG: 8.0.15
+  WEBVIEW2_VERSION: 1.0.3485.44
+
+jobs:
+  ui:
+    name: Web interface
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: ui/package-lock.json
+      - name: Install, test, build
+        working-directory: ui
+        run: |
+          npm ci
+          npm test
+          npm run build:portable
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ui
+          path: ui/dist-portable/index.html
+          retention-days: 3
+
+  build:
+    name: ${{ matrix.name }}
+    needs: ui
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Windows
+            os: windows-2022
+          - name: macOS
+            os: macos-14
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: ui
+          path: ui/dist-portable
+
+      - name: Get JUCE
+        shell: bash
+        run: git clone --quiet --depth 1 --branch "$JUCE_TAG" https://github.com/juce-framework/JUCE.git "$RUNNER_TEMP/JUCE"
+
+      - name: Get the WebView2 SDK (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $dir = Join-Path $env:RUNNER_TEMP "webview2"
+          $pkg = Join-Path $dir "Microsoft.Web.WebView2.$env:WEBVIEW2_VERSION"
+          New-Item -ItemType Directory -Force -Path $pkg | Out-Null
+          Invoke-WebRequest -Uri "https://www.nuget.org/api/v2/package/Microsoft.Web.WebView2/$env:WEBVIEW2_VERSION" -OutFile "$dir\webview2.zip"
+          Expand-Archive "$dir\webview2.zip" -DestinationPath $pkg -Force
+          "WEBVIEW2_DIR=$dir" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+      - name: Make sure the WebView2 runtime is present (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          $key = 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}'
+          if (Test-Path $key) { Write-Host "WebView2 runtime $((Get-ItemProperty $key).pv)"; exit 0 }
+          Invoke-WebRequest -Uri https://go.microsoft.com/fwlink/p/?LinkId=2124703 -OutFile "$env:RUNNER_TEMP\wv2setup.exe"
+          Start-Process -FilePath "$env:RUNNER_TEMP\wv2setup.exe" -ArgumentList '/silent','/install' -Wait
+
+      - name: Configure (Windows)
+        if: runner.os == 'Windows'
+        shell: bash
+        run: >
+          cmake -S plugin -B build -G "Visual Studio 17 2022" -A x64
+          -DJUCE_DIR="$RUNNER_TEMP/JUCE" -DTIDAL_BUILD_TESTS=ON
+          -DJUCE_WEBVIEW2_PACKAGE_LOCATION="$WEBVIEW2_DIR"
+
+      - name: Configure (macOS)
+        if: runner.os == 'macOS'
+        shell: bash
+        run: >
+          cmake -S plugin -B build -G "Unix Makefiles" -DCMAKE_BUILD_TYPE=Release
+          -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64"
+          -DJUCE_DIR="$RUNNER_TEMP/JUCE" -DTIDAL_BUILD_TESTS=ON
+
+      - name: Build
+        shell: bash
+        run: |
+          targets="TIDAL_VST3 tidal_core_tests tidal_host_test"
+          if [ "$RUNNER_OS" = "macOS" ]; then targets="$targets TIDAL_AU"; fi
+          for t in $targets; do
+            cmake --build build --config Release --target "$t" --parallel 4
+          done
+
+      - name: Sign (macOS, ad hoc)
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          for b in build/TIDAL_artefacts/Release/VST3/TIDAL.vst3 build/TIDAL_artefacts/Release/AU/TIDAL.component; do
+            codesign --force --deep --sign - --timestamp=none "$b"
+            codesign --verify --deep --strict "$b"
+            lipo -info "$b/Contents/MacOS/TIDAL"
+          done
+
+      - name: Core tests
+        shell: bash
+        run: build/tidal_core_tests_artefacts/Release/tidal_core_tests
+
+      - name: Plug-in host test (with the web interface's self-test)
+        shell: bash
+        env:
+          TIDAL_SELFTEST: ${{ runner.temp }}/selftest-${{ matrix.name }}.json
+        run: build/tidal_host_test_artefacts/Release/tidal_host_test build/TIDAL_artefacts/Release/VST3/TIDAL.vst3
+
+      - name: Audio Unit validation (macOS)
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          mkdir -p ~/Library/Audio/Plug-Ins/Components
+          cp -R build/TIDAL_artefacts/Release/AU/TIDAL.component ~/Library/Audio/Plug-Ins/Components/
+          killall -9 AudioComponentRegistrar 2>/dev/null || true
+          sleep 3
+          auval -a | grep -i "Hnkh" || true
+          auval -strict -v aufx Tdl5 Hnkh
+
+      - name: Package
+        shell: bash
+        run: |
+          mkdir -p out
+          if [ "$RUNNER_OS" = "Windows" ]; then
+            (cd build/TIDAL_artefacts/Release/VST3 && 7z a -tzip -mx=9 "$GITHUB_WORKSPACE/out/TIDAL-Windows-VST3.zip" TIDAL.vst3 > /dev/null)
+          else
+            mkdir -p pkg/TIDAL
+            cp -R build/TIDAL_artefacts/Release/VST3/TIDAL.vst3 build/TIDAL_artefacts/Release/AU/TIDAL.component pkg/TIDAL/
+            cp "plugin/install/Install TIDAL.command" pkg/TIDAL/
+            chmod +x "pkg/TIDAL/Install TIDAL.command"
+            ditto -c -k --keepParent pkg/TIDAL "$GITHUB_WORKSPACE/out/TIDAL-macOS-VST3-AU.zip"
+          fi
+          cp "$RUNNER_TEMP"/selftest-*.json "$RUNNER_TEMP"/selftest-*.jpg out/ 2>/dev/null || true
+          ls -la out
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: plugin-${{ matrix.name }}
+          path: out/
+          retention-days: 7
+
+  publish:
+    name: Commit the plug-ins
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: plugin-*
+          path: artifacts
+          merge-multiple: true
+      - name: Commit
+        run: |
+          mkdir -p Plugins
+          cp artifacts/TIDAL-Windows-VST3.zip artifacts/TIDAL-macOS-VST3-AU.zip Plugins/
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Plugins
+          if git diff --cached --quiet; then echo "Nothing new"; exit 0; fi
+          git commit -m "Build plug-ins from ${GITHUB_SHA::7} [skip ci]"
+          for i in 1 2 3; do git pull --rebase --quiet && git push && break; sleep 5; done

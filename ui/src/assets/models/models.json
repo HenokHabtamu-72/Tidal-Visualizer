@@ -1,0 +1,58 @@
+[
+  {
+    "slug": "gorge-valley",
+    "title": "Gorge Valley Terrain",
+    "author": "MacroManJr",
+    "licence": "CC0",
+    "url": "https://blendswap.com/blend/7838",
+    "role": "terrain"
+  },
+  {
+    "slug": "meteor-crater",
+    "title": "Meteor Crater, Arizona",
+    "author": "unixseb",
+    "licence": "CC-BY",
+    "url": "https://blendswap.com/blend/18628",
+    "role": "terrain"
+  },
+  {
+    "slug": "desert-canyon",
+    "title": "Low poly desert canyon",
+    "author": "artturi",
+    "licence": "CC0",
+    "url": "https://blendswap.com/blend/19120",
+    "role": "terrain"
+  },
+  {
+    "slug": "left-mitten",
+    "title": "Rock Formation - Left Mitten - Monument Valley in Arizona",
+    "author": "JonasDichelle",
+    "licence": "CC-BY",
+    "url": "https://blendswap.com/blend/18427",
+    "role": "landmark"
+  },
+  {
+    "slug": "floating-tree-island",
+    "title": "Low Poly Tree Floating Island",
+    "author": "utsavsharma",
+    "licence": "CC0",
+    "url": "https://blendswap.com/blend/18385",
+    "role": "island"
+  },
+  {
+    "slug": "flying-island",
+    "title": "Flying island",
+    "author": "StephanTitanyan",
+    "licence": "CC0",
+    "url": "https://blendswap.com/blend/23253",
+    "role": "island"
+  },
+  {
+    "slug": "tiny-planet",
+    "title": "Low poly tiny planet",
+    "author": "kavabanga",
+    "licence": "CC-BY",
+    "url": "https://blendswap.com/blend/12191",
+    "role": "planet"
+  }
+]

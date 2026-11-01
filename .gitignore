@@ -1,0 +1,9 @@
+# Build output
+/build*/
+/plugin/build*/
+ui/node_modules/
+ui/dist/
+ui/dist-portable/
+ui/public/mock/
+*.local
+.DS_Store
