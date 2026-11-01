@@ -1341,6 +1341,87 @@ button.module-title svg {
   text-overflow: ellipsis;
 }
 
+/* Genre presets: a still of each look, its name set in that look's own interface type. */
+.chip.is-active,
+.chip.is-active:hover {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.look-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 10px;
+}
+.look-card {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+}
+.look-shot {
+  position: relative;
+  display: block;
+  aspect-ratio: 16 / 9;
+  margin-bottom: 6px;
+  border-radius: var(--r-card);
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse 70% 55% at 28% 30%, color-mix(in srgb, var(--glow) 60%, transparent), transparent 70%),
+    linear-gradient(180deg, var(--top), var(--horizon));
+  box-shadow: inset 0 0 0 1px var(--hairline);
+  transition: transform 150ms var(--spring), box-shadow 150ms;
+}
+.look-shot img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 400ms var(--spring);
+}
+.look-card:hover .look-shot {
+  transform: translateY(-2px);
+}
+.look-card:hover .look-shot img {
+  transform: scale(1.06);
+}
+.look-card.is-active .look-shot {
+  box-shadow: 0 0 0 2px var(--ground),
+    0 0 0 4px var(--accent);
+}
+.look-name {
+  overflow: hidden;
+  color: var(--text);
+  line-height: 1.25;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.look-card.is-active .look-name {
+  color: var(--accent-2);
+}
+.look-style {
+  overflow: hidden;
+  color: var(--dim);
+  font-size: 11px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.look-surprise {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.look-note b {
+  color: var(--text);
+  font-weight: 700;
+}
+
 /* Shape and arrangement pickers: wireframe thumbnails drawn from the real geometry. */
 .shape-grid,
 .arrange-grid {

@@ -8,7 +8,9 @@ import { engine } from '../lib/audio/playbackEngine';
 import { isAudioFileName } from '../lib/audio/audioFile';
 import type { AudioTrackInfo } from '../lib/audio/audioFile';
 import { DEFAULT_VIBE, paletteColor, vibeById } from '../lib/visualization/vibes';
+import { haloAmount } from '../lib/visualization/arrangements';
 import type { ArrangementId } from '../lib/visualization/arrangements';
+import { presetById } from '../lib/presets/genres';
 import type { ShapeId } from '../lib/visualization/shapes';
 import type { ObjectEdit } from '../lib/visualization/sceneObjects';
 import type { CameraMove } from '../lib/visualization/cinematic';
@@ -329,6 +331,9 @@ export const defaultLayerPrefs = (i: number, vibe = DEFAULT_VIBE): LayerPrefs =>
   },
 });
 
+/** What a look never changes: how many sheets (that is about your sources) and the song's title. */
+const keptByLooks = (s: Settings) => ({ layerCount: s.layerCount, titleArtist: s.titleArtist, titleTrack: s.titleTrack });
+
 const layerLabel = (i: number) => `Layer ${String(i + 1).padStart(2, '0')}`;
 
 const emptySlot = (i: number, source: LayerSource = EMPTY_SOURCE): LayerSlot => ({
@@ -382,7 +387,7 @@ interface SessionState {
   uiVisible: boolean;
   layersOpen: boolean;
   settingsOpen: boolean;
-  settingsTab: 'vibe' | 'scene' | 'brand' | 'export';
+  settingsTab: 'presets' | 'vibe' | 'scene' | 'brand' | 'export';
   /** The video frame chosen in Export; the view takes its shape while Export is open. */
   exportAspect: Aspect;
   /** Show the chosen video frame (and the Reels / TikTok safe areas) while Export is open. */
@@ -466,6 +471,8 @@ interface SessionState {
   setSpeed: (speed: number) => void;
   setFollowHost: (follow: boolean) => void;
 
+  /** A ready-made genre look (see lib/presets/genres). */
+  applyGenrePreset: (id: string) => void;
   savePreset: (name: string) => void;
   loadPreset: (id: string) => void;
   deletePreset: (id: string) => void;
@@ -574,6 +581,12 @@ export const useSessionStore = create<SessionState>()((set, get) => {
     return midi.map(() => union);
   };
 
+  /** Nests the sheets in use as Halo rings, innermost first. */
+  const nestHalo = () => {
+    const n = get().settings.layerCount;
+    for (let i = 0; i < n; i++) get().setLayerVisual(i, { shape: 'halo', shapeAmount: haloAmount(i, n) });
+  };
+
   const patchSlot = (i: number, patch: Partial<LayerSlot>) =>
     set((s) => ({ slots: s.slots.map((slot, j) => (j === i ? { ...slot, ...patch } : slot)) }));
 
@@ -631,7 +644,7 @@ export const useSessionStore = create<SessionState>()((set, get) => {
     uiVisible: true,
     layersOpen: true,
     settingsOpen: false,
-    settingsTab: 'vibe',
+    settingsTab: 'presets',
     exportAspect: '16:9',
     framePreview: true,
     helpOpen: false,
@@ -974,11 +987,8 @@ export const useSessionStore = create<SessionState>()((set, get) => {
     setArrangement(id) {
       const prev = get().settings.arrangement;
       get().setSettings({ arrangement: id });
-      const count = get().settings.layerCount;
-      if (id === 'halo') {
-        const step = Math.min(0.4, 1.25 / Math.max(1, count - 1));
-        for (let i = 0; i < count; i++) get().setLayerVisual(i, { shape: 'halo', shapeAmount: 0.25 + step * i });
-      } else if (prev === 'halo') {
+      if (id === 'halo') nestHalo();
+      else if (prev === 'halo') {
         get().layers.forEach((l, i) => l.visual.shape === 'halo' && get().setLayerVisual(i, { shape: 'flat', shapeAmount: 1 }));
       }
     },
@@ -996,6 +1006,8 @@ export const useSessionStore = create<SessionState>()((set, get) => {
         settings: { ...s.settings, layerCount },
         expandedLayer: s.expandedLayer !== null && s.expandedLayer >= layerCount ? null : s.expandedLayer,
       }));
+      // Rings re-nest so every sheet in use has its own.
+      if (get().settings.arrangement === 'halo') nestHalo();
       rebuild();
     },
     resetPositions() {
@@ -1045,17 +1057,31 @@ export const useSessionStore = create<SessionState>()((set, get) => {
       engine.setFollowHost(followHost);
     },
 
+    applyGenrePreset(id) {
+      const preset = presetById(id);
+      if (!preset) return;
+      const { vibe, ...look } = preset.look;
+      // The vibe first: it recolours the sheets with its palette.
+      get().setVibe(vibe);
+      get().setSettings(look);
+      for (let i = 0; i < MAX_LAYERS; i++) get().setLayerVisual(i, { ...NO_MOVE, ...preset.sheets[i % preset.sheets.length] });
+      if (look.arrangement === 'halo') nestHalo();
+      get().resetCamera();
+      get().showToast(`${preset.name} · ${preset.style}`);
+    },
     savePreset(name) {
       const { settings, layers, presets } = get();
       const id = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
-      set({ presets: [...presets, { id, name: name.trim() || `Preset ${presets.length + 1}`, settings: { ...settings }, layers: structuredClone(layers) }] });
+      // A preset is a look: the song's title stays with the song.
+      const look = { ...settings, ...keptByLooks(DEFAULT_SETTINGS) };
+      set({ presets: [...presets, { id, name: name.trim() || `Preset ${presets.length + 1}`, settings: look, layers: structuredClone(layers) }] });
       get().showToast('Preset saved.');
     },
     loadPreset(id) {
       const preset = get().presets.find((p) => p.id === id);
       if (!preset) return;
-      // The number of sheets is about your sources, not the look, so a preset keeps it.
-      get().setSettings({ ...DEFAULT_SETTINGS, ...preset.settings, layerCount: get().settings.layerCount });
+      // The number of sheets is about your sources and the title about your song, not the look, so they stay.
+      get().setSettings({ ...DEFAULT_SETTINGS, ...preset.settings, ...keptByLooks(get().settings) });
       preset.layers.forEach((l, i) => {
         get().setLayerVisual(i, l.visual);
         get().setSynth(i, l.synth);
@@ -1066,7 +1092,7 @@ export const useSessionStore = create<SessionState>()((set, get) => {
       set({ presets: get().presets.filter((p) => p.id !== id) });
     },
     resetDefaults() {
-      get().setSettings({ ...DEFAULT_SETTINGS, layerCount: get().settings.layerCount });
+      get().setSettings({ ...DEFAULT_SETTINGS, ...keptByLooks(get().settings) });
       for (let i = 0; i < MAX_LAYERS; i++) {
         const d = defaultLayerPrefs(i);
         get().setLayerVisual(i, d.visual);

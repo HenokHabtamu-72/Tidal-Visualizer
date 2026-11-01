@@ -14,7 +14,8 @@ const SPIN = (33.333 / 60) * Math.PI * 2;
 /**
  * Your artwork in the scene. Card: a floating cover that turns to face the camera and swells with
  * the bass; at the centre of a Halo it is a round cover with a glowing rim. Vinyl: a spinning record
- * with the artwork as its label. Everything moves on song time, so renders match playback.
+ * with the artwork as its label. A Halo without artwork gets a core of light instead: rings rippling
+ * out from a centre that glows with the bass. Everything moves on song time, so renders match playback.
  */
 const discVertex = /* glsl */ `
 varying vec2 vUv;
@@ -32,6 +33,9 @@ uniform float uSpin;
 uniform float uLabel;
 uniform vec3 uGlow;
 uniform float uFlash;
+uniform float uCore;
+uniform float uTime;
+uniform float uBass;
 varying vec2 vUv;
 
 vec3 art(vec2 q) {
@@ -46,7 +50,13 @@ void main() {
   float c = cos(uSpin), s = sin(uSpin);
   vec2 q = mat2(c, -s, s, c) * p;
   vec3 col;
-  if (uVinyl < 0.5) {
+  if (uCore > 0.5) {
+    // No artwork: a speaker cone of light. Rings ripple outward, the centre glows with the bass.
+    float ripple = pow(0.5 + 0.5 * sin(r * 30.0 - uTime * 4.0), 10.0) * smoothstep(0.12, 0.85, r);
+    float centre = exp(-r * r * 10.0) * (0.3 + 0.9 * uBass) + exp(-r * r * 60.0) * (0.2 + 0.6 * uBass);
+    col = uGlow * (0.05 + ripple * (0.15 + 0.6 * uBass) + centre) + vec3(0.6 * uFlash * centre);
+    col = mix(col, uGlow * 1.6, smoothstep(0.93, 0.99, r));
+  } else if (uVinyl < 0.5) {
     // A round cover with a bright rim.
     col = art(q) * (1.0 + 0.3 * uFlash);
     col = mix(col, uGlow * 1.6, smoothstep(0.93, 0.99, r));
@@ -107,6 +117,9 @@ export function Artwork() {
           uLabel: { value: 0.36 },
           uGlow: { value: new THREE.Color() },
           uFlash: { value: 0 },
+          uCore: { value: 0 },
+          uTime: { value: 0 },
+          uBass: { value: 0 },
         },
         toneMapped: false,
         side: THREE.DoubleSide,
@@ -128,6 +141,7 @@ export function Artwork() {
 
   useEffect(() => {
     disc.uniforms.uArt.value = texture;
+    disc.uniforms.uCore.value = texture ? 0 : 1;
     disc.uniforms.uCrop.value.copy(crop);
     disc.uniforms.uVinyl.value = show === 'vinyl' ? 1 : 0;
     disc.uniforms.uGlow.value.set(glow);
@@ -143,7 +157,9 @@ export function Artwork() {
     const size = s.artworkSize;
     const swell = 1 + 0.08 * s.artworkPulse * Math.min(1.2, frame.bass) + 0.03 * frame.hit;
     disc.uniforms.uFlash.value = Math.max(frame.hit * 0.6, frame.drop);
-    disc.uniforms.uSpin.value = show === 'vinyl' ? -frame.songTime * SPIN : 0;
+    disc.uniforms.uSpin.value = show === 'vinyl' && texture ? -frame.songTime * SPIN : 0;
+    disc.uniforms.uTime.value = frame.songTime;
+    disc.uniforms.uBass.value = Math.min(1.2, frame.bass);
     frameGlow.opacity = 0.18 + 0.35 * Math.min(1, frame.bass) + 0.4 * frame.drop;
     if (halo) {
       // Fill the hole inside the innermost ring (Size scales from there).
@@ -171,8 +187,9 @@ export function Artwork() {
     }
   });
 
-  if (!art || !texture || show === 'off') return null;
-  const aspect = art.width / art.height;
+  // Without artwork only a Halo shows something: its core.
+  if (show === 'off' || (!halo && (!art || !texture))) return null;
+  const aspect = art ? art.width / art.height : 1;
   const [w, h] = aspect >= 1 ? [2, 2 / aspect] : [2 * aspect, 2];
   const round = halo || show === 'vinyl';
   return (

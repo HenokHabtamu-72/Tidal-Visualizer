@@ -228,6 +228,7 @@ export function TransportBar() {
   const viewMode = useSessionStore((s) => s.settings.viewMode);
   const settingsOpen = useSessionStore((s) => s.settingsOpen);
   const settingsTab = useSessionStore((s) => s.settingsTab);
+  const looks = settingsTab === 'presets' || settingsTab === 'vibe';
   const view = useSessionStore((s) => s.link.view);
   const st = useSessionStore.getState();
   const daw = hostDriven ? ' — your DAW is playing' : '';
@@ -297,18 +298,18 @@ export function TransportBar() {
           <Keyboard size={14} />
         </IconButton>
         <IconButton
-          tip="Scenery vibe"
+          tip="Genre presets and vibes"
           tipSide="left"
-          active={settingsOpen && settingsTab === 'vibe'}
-          onClick={() => st.setUi({ settingsOpen: !(settingsOpen && settingsTab === 'vibe'), settingsTab: 'vibe' })}
+          active={settingsOpen && looks}
+          onClick={() => st.setUi({ settingsOpen: !(settingsOpen && looks), settingsTab: looks ? settingsTab : 'presets' })}
         >
           <Palette size={14} />
         </IconButton>
         <IconButton
-          tip="Scene, export, presets"
+          tip="Scene, brand, export"
           tipSide="left"
-          active={settingsOpen && settingsTab !== 'vibe'}
-          onClick={() => st.setUi({ settingsOpen: !(settingsOpen && settingsTab !== 'vibe'), settingsTab: settingsTab === 'vibe' ? 'scene' : settingsTab })}
+          active={settingsOpen && !looks}
+          onClick={() => st.setUi({ settingsOpen: !(settingsOpen && !looks), settingsTab: looks ? 'scene' : settingsTab })}
         >
           <SlidersHorizontal size={14} />
         </IconButton>

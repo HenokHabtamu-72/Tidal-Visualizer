@@ -35,6 +35,9 @@ export interface Pose {
 /** Where a Halo stands: on one centre, upright, facing the default camera. */
 export const HALO_CENTER: Vec3 = [0, 2.3 + 9.4, 0];
 
+/** The Halo shape amount for sheet i of n, so the rings nest outward from the artwork without touching. */
+export const haloAmount = (i: number, n: number) => 0.25 + Math.min(0.4, 1.25 / Math.max(1, n - 1)) * i;
+
 const W = SHEET_WIDTH;
 const D = SHEET_DEPTH;
 /** The default camera's azimuth, so ring-like layouts open toward it. */

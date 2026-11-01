@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { motion } from 'framer-motion';
-import { Camera, Circle, Eye, EyeOff, FolderOpen, ImageIcon, Palette, Radio, RotateCcw, Save, Square, Trash, Upload, X } from 'lucide-react';
+import { Camera, Circle, Eye, EyeOff, FolderOpen, ImageIcon, Palette, Radio, RotateCcw, Square, Trash, Upload, X } from 'lucide-react';
 import type { Quality } from '../../types';
 import { supportedVideoFormats, videoSize } from '../../lib/export/capture';
 import type { Aspect, VideoSize } from '../../lib/export/capture';
@@ -22,6 +22,7 @@ import { ARTWORK, LOGO } from '../../lib/brand/images';
 import type { ImageSlot } from '../../lib/brand/images';
 import type { LogoCorner, TitlePlace, TitleShow } from '../../lib/brand/overlay';
 import { IconButton, Section, Segmented, Slider, Toggle } from './controls';
+import { GenrePresetSection, SavedPresetSection } from './PresetGallery';
 import { renderVideo, resolveSoundtrack, startRecording, stopRecording } from './recording';
 import { chooseExportFolder, openExportFolder, openUrl, setMode } from '../../lib/bridge/native';
 import { displayStyle, skinOf } from '../../lib/theme/skins';
@@ -119,46 +120,6 @@ function TempoSection() {
           }}
         />
       </div>
-    </Section>
-  );
-}
-
-function PresetSection() {
-  const presets = useSessionStore((s) => s.presets);
-  const { savePreset, loadPreset, deletePreset, resetDefaults } = useSessionStore.getState();
-  const [name, setName] = useState('');
-  return (
-    <Section title="Presets" sub="Save the look.">
-      <form
-        className="inline-form"
-        onSubmit={(e) => {
-          e.preventDefault();
-          savePreset(name);
-          setName('');
-        }}
-      >
-        <input className="text" placeholder="Preset name" aria-label="Preset name" value={name} maxLength={32} onChange={(e) => setName(e.target.value)} />
-        <button type="submit" className="btn">
-          <Save size={14} /> Save
-        </button>
-      </form>
-      {presets.length > 0 && (
-        <ul className="preset-list">
-          {presets.map((p) => (
-            <li key={p.id}>
-              <button type="button" className="preset-name" onClick={() => loadPreset(p.id)} title="Load preset">
-                {p.name}
-              </button>
-              <IconButton size="sm" tip="Delete preset" tipSide="left" onClick={() => deletePreset(p.id)}>
-                <Trash size={12} />
-              </IconButton>
-            </li>
-          ))}
-        </ul>
-      )}
-      <button type="button" className="text-btn" onClick={resetDefaults}>
-        <RotateCcw size={12} /> Reset all visual settings
-      </button>
     </Section>
   );
 }
@@ -714,6 +675,7 @@ function BrandSection() {
 }
 
 const TABS = [
+  { value: 'presets', label: 'Presets' },
   { value: 'vibe', label: 'Vibe' },
   { value: 'scene', label: 'Scene' },
   { value: 'brand', label: 'Brand' },
@@ -742,6 +704,13 @@ export function SettingsPanel() {
         </IconButton>
       </header>
       <div className="module-scroll">
+        {tab === 'presets' && (
+          <>
+            <GenrePresetSection />
+            <SavedPresetSection />
+          </>
+        )}
+
         {tab === 'vibe' && <VibeSection />}
 
         {tab === 'scene' && (
@@ -844,7 +813,6 @@ export function SettingsPanel() {
         {tab === 'export' && (
           <>
             <ExportSection />
-            <PresetSection />
             <InstanceSection />
           </>
         )}
