@@ -290,7 +290,7 @@ Renders always use the camera move you pick.
 
 The **Brand** tab (sliders button, bottom right) puts your release on the video.
 
-<p align="center"><img src="docs/media/brand.png" width="360" alt="A 9:16 video frame: Halo rings round the cover art, a title card and a logo"></p>
+<p align="center"><img src="docs/media/brand.jpg" width="360" alt="A 9:16 video frame: Halo rings round the cover art, a title card and a logo"></p>
 
 **Artwork.** Click **Choose**, or drop an image anywhere on TIDAL.
 - **Show as** **Card** (a floating cover that turns to face the camera), **Vinyl** (a spinning record with your artwork as the label) or **Off**. In the **Halo** arrangement it sits in the middle of the rings. A Halo without artwork has a core of light that pulses with the bass.
