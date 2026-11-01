@@ -272,9 +272,8 @@ code {
 .settings-panel .module-head .segmented {
   flex: 1;
 }
-/* Five tabs: each as wide as its label, the spare room shared out. */
+/* Five tabs: a little less padding than other pill rows. */
 .settings-panel .module-head .segmented button {
-  flex: 1 1 auto;
   padding: 0 6px;
 }
 
@@ -780,7 +779,8 @@ button.module-title svg {
   background: var(--card-2);
 }
 .segmented button {
-  flex: 1;
+  /* As wide as its label, the spare room shared out, so long labels are not cut short. */
+  flex: 1 1 auto;
   min-width: 0;
   height: 26px;
   padding: 0 8px;
