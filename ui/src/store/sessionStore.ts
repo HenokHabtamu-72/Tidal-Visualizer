@@ -10,7 +10,7 @@ import type { AudioTrackInfo } from '../lib/audio/audioFile';
 import { DEFAULT_VIBE, paletteColor, vibeById } from '../lib/visualization/vibes';
 import { haloAmount } from '../lib/visualization/arrangements';
 import type { ArrangementId } from '../lib/visualization/arrangements';
-import { presetById } from '../lib/presets/genres';
+import { GENRE_PRESETS, presetById } from '../lib/presets/genres';
 import type { ShapeId } from '../lib/visualization/shapes';
 import type { ObjectEdit } from '../lib/visualization/sceneObjects';
 import type { CameraMove } from '../lib/visualization/cinematic';
@@ -473,6 +473,8 @@ interface SessionState {
 
   /** A ready-made genre look (see lib/presets/genres). */
   applyGenrePreset: (id: string) => void;
+  /** The next (1) or previous (−1) genre preset after the one applied last. */
+  stepGenrePreset: (dir: 1 | -1) => void;
   savePreset: (name: string) => void;
   loadPreset: (id: string) => void;
   deletePreset: (id: string) => void;
@@ -580,6 +582,9 @@ export const useSessionStore = create<SessionState>()((set, get) => {
     const union = displayPitchRange(lo, hi);
     return midi.map(() => union);
   };
+
+  /** The genre preset applied last, for stepping through them from the keyboard. */
+  let lastGenrePreset: string | null = null;
 
   /** Nests the sheets in use as Halo rings, innermost first. */
   const nestHalo = () => {
@@ -1067,7 +1072,13 @@ export const useSessionStore = create<SessionState>()((set, get) => {
       for (let i = 0; i < MAX_LAYERS; i++) get().setLayerVisual(i, { ...NO_MOVE, ...preset.sheets[i % preset.sheets.length] });
       if (look.arrangement === 'halo') nestHalo();
       get().resetCamera();
+      lastGenrePreset = id;
       get().showToast(`${preset.name} · ${preset.style}`);
+    },
+    stepGenrePreset(dir) {
+      const i = GENRE_PRESETS.findIndex((p) => p.id === lastGenrePreset);
+      const n = GENRE_PRESETS.length;
+      get().applyGenrePreset(GENRE_PRESETS[i < 0 ? (dir > 0 ? 0 : n - 1) : (i + dir + n) % n].id);
     },
     savePreset(name) {
       const { settings, layers, presets } = get();

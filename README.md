@@ -10,13 +10,13 @@ VST3 for Windows and macOS · Audio Unit for macOS · made for FL Studio, Ableto
 ## Highlights
 
 - **It listens to your master.** Layer 01 is whatever plays through the track TIDAL sits on, drawn live as a 3D spectrum from 20 Hz to 21 kHz with two bands per semitone.
-- **Up to eight layers.** Feed in other mixer tracks with TIDAL Send, the sidechain input, MIDI files or audio files, in any combination.
-- **Silent while you work.** Your audio passes through untouched, with no added latency. TIDAL makes no sound of its own: sound only goes into the videos you export.
-- **Follows your DAW.** The DAW's playhead, tempo and time signature drive the view. When the DAW is stopped, TIDAL has its own transport for previews.
 - **40 genre presets.** One click turns the scene into Berlin techno, drum & bass, phonk, lo-fi, K-pop, film score and more, each with its own world, arrangement, camera move and effects.
 - **Hit by the music.** Flashes, colour splits, glitches, sparks and a camera punch fire on the hits and on the drops TIDAL finds in your song.
 - **Made for Reels, TikTok and YouTube.** Renders every frame at exact timing to MP4 (H.264 + AAC) up to 4K, at 30 or 60 fps, in 16:9, 9:16, 4:5 or 1:1. Export the whole song or a 15, 30 or 60 second clip of its best part or its drop.
 - **Your brand on it.** Your cover art in the scene, as a floating card, a spinning record or the centre of a ring of sound, plus a title card and your logo over the video.
+- **Up to eight layers.** Feed in other mixer tracks with TIDAL Send, the sidechain input, MIDI files or audio files, in any combination.
+- **Silent while you work.** Your audio passes through untouched, with no added latency. TIDAL makes no sound of its own: sound only goes into the videos you export.
+- **Follows your DAW.** The DAW's playhead, tempo and time signature drive the view. When the DAW is stopped, TIDAL has its own transport for previews.
 - **Many looks.** 22 vibes that each restyle the interface to match, 13 sheet shapes, 10 arrangements, 3D scenery and five camera moves.
 
 ## Contents
@@ -101,14 +101,24 @@ TIDAL never changes your sound. Audio passes straight through, so you can leave 
 
 Click the palette button at the bottom right to open **Presets**. Each of the 40 presets is a complete look made for a style of music: a vibe (which also restyles the interface), an arrangement, a camera move, effects tuned to how that genre hits, and a shape for every sheet.
 
-![Thirty-eight of the genre presets, on one song](docs/media/presets.png)
+![All 40 genre presets on one song, each name set in its own typeface](docs/media/presets.png)
 
 - **Click a preset** to apply it. It stays highlighted until you change part of the look.
 - **Filter by genre** with the buttons above the grid, or click **Surprise me** for a random preset from the genre you're viewing.
+- **Press P** to step to the next preset (**Shift+P** for the previous one), even with the interface hidden or in full screen.
 - **Presets change the look only.** Your layers and their sources, files, artwork, title and the number of sheets stay as they are.
 - **Make it yours.** Change anything afterwards and save the result under **Your presets**.
 
-PRESET_TABLE
+| Genre | Presets |
+|---|---|
+| **Electronic** | Main Stage <sub>Big-room EDM</sub> · Warehouse <sub>Berlin techno</sub> · Deep End <sub>Deep house</sub> · Grid Lock <sub>Tech house</sub> · Euphoria <sub>Trance</sub> · Mandala <sub>Psytrance</sub> · Outrun <sub>Synthwave</sub> · Plaza <sub>Vaporwave</sub> · Overclock <sub>Hyperpop</sub> |
+| **Bass music** | Riddim Furnace <sub>Dubstep</sub> · Bass Halo <sub>EDM trap</sub> · Sugar Rush <sub>Future bass</sub> · Rollers <sub>Drum & bass</sub> · Undercurrent <sub>Liquid drum & bass</sub> · Raw Kick <sub>Hardstyle</sub> |
+| **Hip-hop & R&B** | Dusty Crates <sub>Boom bap</sub> · Rage <sub>Trap and rage</sub> · Concrete <sub>Drill</sub> · Drift Phonk <sub>Phonk</sub> · Lo-fi Desk <sub>Lo-fi</sub> · After Hours <sub>R&B and soul</sub> |
+| **Pop** | Chart Topper <sub>Pop</sub> · Stage Lights <sub>K-pop</sub> · Bedroom Pop <sub>Indie and bedroom pop</sub> · Dance Floor <sub>Dance-pop</sub> |
+| **Rock & metal** | Arena <sub>Arena rock</sub> · Inferno <sub>Metal</sub> · Xerox <sub>Punk and grunge</sub> · Wall of Sound <sub>Shoegaze and post-rock</sub> |
+| **Chill** | Drift <sub>Ambient</sub> · Moss Garden <sub>Chillout and downtempo</sub> · Blue Note <sub>Jazz</sub> · Stillwater <sub>Meditation and sleep</sub> |
+| **Cinematic** | Score <sub>Film score</sub> · Sonata <sub>Classical</sub> · Trailer <sub>Dark cinematic</sub> · Level Up <sub>Game music and chiptune</sub> |
+| **World** | Lagos Sun <sub>Afrobeats and amapiano</sub> · Perreo <sub>Reggaeton and Latin</sub> · Choir <sub>Gospel and choir</sub> |
 
 ---
 
@@ -365,6 +375,7 @@ Press **?** inside TIDAL to see these at any time.
 | **C** | Reset the camera |
 | **O** | Auto orbit |
 | **K** | Play the camera move live |
+| **P** | Next genre preset (with **Shift**: the previous one) |
 | **?** | Keyboard shortcuts |
 
 The transport keys control TIDAL's own transport. While your DAW plays, use the DAW's transport instead.

@@ -29,6 +29,7 @@ const SHORTCUTS: [string, string][] = [
   ['C', 'Reset camera'],
   ['O', 'Auto orbit'],
   ['K', 'Play the camera move'],
+  ['P', 'Next genre preset (Shift: previous)'],
   ['?', 'This help'],
 ];
 
@@ -84,6 +85,9 @@ function useKeyboardShortcuts() {
           break;
         case 'k':
           s.setSettings({ cinematic: !s.settings.cinematic });
+          break;
+        case 'p':
+          s.stepGenrePreset(e.shiftKey ? -1 : 1);
           break;
         case '?':
           s.setUi({ helpOpen: !s.helpOpen });

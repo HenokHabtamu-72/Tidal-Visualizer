@@ -151,8 +151,8 @@ const DEFS: Def[] = [
     genre: 'Electronic',
     style: 'Trance',
     tagline: 'A spiral rising under the aurora, colours drifting toward the breakdown.',
-    look: { vibe: 'aurora', arrangement: 'spiral', cameraMove: 'tour', bloom: 1.6, fxHue: 0.25, fxSparks: 0.7, fxDrop: 0.85, fxFlash: 0.45 },
-    sheets: all(sheet('curve', 0.9, { glow: 1.3 })),
+    look: { vibe: 'aurora', arrangement: 'spiral', cameraMove: 'tour', bloom: 1.2, fxHue: 0.25, fxSparks: 0.7, fxDrop: 0.85, fxFlash: 0.4 },
+    sheets: all(sheet('curve', 0.9, { glow: 1.05, intensity: 0.85 })),
   },
   {
     id: 'psytrance',
@@ -177,9 +177,9 @@ const DEFS: Def[] = [
     name: 'Plaza',
     genre: 'Electronic',
     style: 'Vaporwave',
-    tagline: 'Marble tiles in a four-way kaleidoscope, washed through tape and drifting hues.',
-    look: { vibe: 'marble', arrangement: 'tiles', cameraMove: 'orbit', orbitSpeed: 0.25, fxKaleido: 4, fxHue: 0.5, fxScanlines: 0.45, fxGrain: 0.3, fxFlash: 0.15, fxDrop: 0.3 },
-    sheets: all(sheet('dome', 0.5, { motion: 0.5 })),
+    tagline: 'A slow ring of pink screens, mirrored side to side and washed through tape.',
+    look: { vibe: 'synthwave', arrangement: 'ring', cameraMove: 'orbit', orbitSpeed: 0.2, animation: 0.7, fxMirror: 'x', fxHue: 0.35, fxScanlines: 0.5, fxGrain: 0.35, fxFlash: 0.2, fxDrop: 0.4 },
+    sheets: all(sheet('wave', 0.5, { motion: 0.5 })),
   },
   {
     id: 'hyperpop',
@@ -229,16 +229,16 @@ const DEFS: Def[] = [
   },
   {
     id: 'liquid',
-    name: 'Liquid',
+    name: 'Undercurrent',
     genre: 'Bass music',
     style: 'Liquid drum & bass',
-    tagline: 'Tubes standing in a ring under water, light and rolling.',
-    look: { vibe: 'abyss', arrangement: 'ring', cameraMove: 'orbit', fog: 0.65, fxSparks: 0.5, fxHue: 0.1, fxFlash: 0.3, fxDrop: 0.6 },
-    sheets: all(sheet('tube', 0.8, { glow: 1.2 })),
+    tagline: 'Rolling waves spiralling up through deep water, light on their feet.',
+    look: { vibe: 'abyss', arrangement: 'spiral', cameraMove: 'orbit', orbitSpeed: 0.3, fog: 0.6, fxSparks: 0.45, fxHue: 0.1, fxFlash: 0.3, fxDrop: 0.6 },
+    sheets: all(sheet('wave', 0.65, { glow: 1.2, motion: 1.2 })),
   },
   {
     id: 'hardstyle',
-    name: 'Hardstyle',
+    name: 'Raw Kick',
     genre: 'Bass music',
     style: 'Hardstyle',
     tagline: 'A fan of fire that flashes white on every distorted kick.',
@@ -248,7 +248,7 @@ const DEFS: Def[] = [
   // --------------------------------------------------------------------------- hip-hop & R&B
   {
     id: 'boom-bap',
-    name: 'Boom Bap',
+    name: 'Dusty Crates',
     genre: 'Hip-hop & R&B',
     style: 'Boom bap',
     tagline: 'Stone and grain, two by two, steady on the beat.',
@@ -266,11 +266,11 @@ const DEFS: Def[] = [
   },
   {
     id: 'drill',
-    name: 'Drill',
+    name: 'Concrete',
     genre: 'Hip-hop & R&B',
     style: 'Drill',
-    tagline: 'Cold cascading panels in monochrome, grainy and sliding.',
-    look: { vibe: 'summit', arrangement: 'cascade', cameraMove: 'tour', fxGrain: 0.35, fxScanlines: 0.2, fxSplit: 0.3, fxFlash: 0.4, fxDrop: 0.6 },
+    tagline: 'Cold cascading panels in blue-white wire, grainy and sliding.',
+    look: { vibe: 'datawire', arrangement: 'cascade', cameraMove: 'tour', fxGrain: 0.35, fxScanlines: 0.2, fxSplit: 0.3, fxFlash: 0.4, fxDrop: 0.6 },
     sheets: all(sheet('twist', 0.35)),
   },
   {
@@ -296,8 +296,8 @@ const DEFS: Def[] = [
     name: 'After Hours',
     genre: 'Hip-hop & R&B',
     style: 'R&B and soul',
-    tagline: 'Curved sheets fanned in deep water, pulling back slowly.',
-    look: { vibe: 'abyss', arrangement: 'fan', cameraMove: 'zoom', bloom: 1.3, fxSparks: 0.35, fxHue: 0.1, fxFlash: 0.25, fxDrop: 0.45 },
+    tagline: 'Curved sheets fanned out in deep water, slow and glowing.',
+    look: { vibe: 'abyss', arrangement: 'fan', cameraMove: 'tour', bloom: 1.3, fxSparks: 0.35, fxHue: 0.1, fxFlash: 0.25, fxDrop: 0.45 },
     sheets: all(sheet('curve', 0.6)),
   },
   // ------------------------------------------------------------------------------------- pop
@@ -365,6 +365,15 @@ const DEFS: Def[] = [
     look: { vibe: 'axon', arrangement: 'tiles', cameraMove: 'tour', fxGrain: 0.7, fxScanlines: 0.4, fxGlitch: 0.3, fxFlash: 0.35, fxDrop: 0.6 },
     sheets: all(sheet('twist', 0.5)),
   },
+  {
+    id: 'shoegaze',
+    name: 'Wall of Sound',
+    genre: 'Rock & metal',
+    style: 'Shoegaze and post-rock',
+    tagline: 'Cascading sheets under the aurora, washed in fog and grain, swelling into every crescendo.',
+    look: { vibe: 'aurora', arrangement: 'cascade', cameraMove: 'glide', fog: 0.7, bloom: 1.3, animation: 0.8, fxGrain: 0.3, fxHue: 0.2, fxFlash: 0.2, fxDrop: 0.7, fxSparks: 0.3 },
+    sheets: all(sheet('wave', 0.6, { motion: 0.6, glow: 1.15 })),
+  },
   // ------------------------------------------------------------------------------------ chill
   {
     id: 'ambient',
@@ -426,9 +435,18 @@ const DEFS: Def[] = [
     name: 'Trailer',
     genre: 'Cinematic',
     style: 'Dark cinematic',
-    tagline: 'Cascades in a cave, braams that punch the frame.',
-    look: { vibe: 'cavern', arrangement: 'cascade', cameraMove: 'zoom', fog: 0.8, darkness: 0.8, fxDrop: 1, fxFlash: 0.6, fxSplit: 0.3, fxGrain: 0.25 },
-    sheets: all(sheet('saddle', 0.6)),
+    tagline: 'A ring of screens in a cave, pulling back as the braams punch the frame.',
+    look: { vibe: 'cavern', arrangement: 'ring', cameraMove: 'zoom', fog: 0.8, darkness: 0.8, fxDrop: 1, fxFlash: 0.6, fxSplit: 0.3, fxGrain: 0.25 },
+    sheets: all(sheet('curve', 0.6, { glow: 1.2 })),
+  },
+  {
+    id: 'chiptune',
+    name: 'Level Up',
+    genre: 'Cinematic',
+    style: 'Game music and chiptune',
+    tagline: 'Blocky neon tiles on an arcade grid, scan lines and a flash on every note.',
+    look: { vibe: 'neon', arrangement: 'tiles', cameraMove: 'tour', windowSeconds: 10, gridDensity: 1.5, fxScanlines: 0.45, fxFlash: 0.6, fxSplit: 0.25, fxDrop: 0.7, fxSparks: 0.4 },
+    sheets: all(sheet('crate', 0.7, { contour: 0.3 })),
   },
   // -------------------------------------------------------------------------------------- world
   {
