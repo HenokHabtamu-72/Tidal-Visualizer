@@ -80,6 +80,13 @@ void SendView::LookAndFeel::drawTextEditorOutline (juce::Graphics& g, int w, int
 }
 
 juce::Font SendView::LookAndFeel::getComboBoxFont (juce::ComboBox&)          { return uiFont (14.0f); }
+
+void SendView::LookAndFeel::positionComboBoxText (juce::ComboBox& box, juce::Label& label)
+{
+    // Same inset as the name field above it.
+    label.setBounds (12, 1, box.getWidth() - 40, box.getHeight() - 2);
+    label.setFont (getComboBoxFont (box));
+}
 juce::Font SendView::LookAndFeel::getTextButtonFont (juce::TextButton&, int) { return uiFont (13.0f, true); }
 
 void SendView::LookAndFeel::drawPopupMenuBackground (juce::Graphics& g, int, int)
@@ -189,22 +196,18 @@ void SendView::timerCallback()
     if (layer != assignedLayer || vis != hasVisualizer)
         refresh();
     else
-        repaint (getLocalBounds().removeFromBottom (110));
+        repaint (getLocalBounds().withTrimmedTop (getHeight() - 140));
 }
 
+// Layout (top to bottom): header 34 · 20 · label 20 + field 36 · 14 · label 20 + field 36 · 18 ·
+// status 52 · 12 · meter 20 · footer 32 (button).
 void SendView::resized()
 {
     auto r = getLocalBounds().reduced (28, 24);
-    r.removeFromTop (54);
-
-    auto nameRow = r.removeFromTop (58);
-    nameRow.removeFromTop (20);
-    nameEditor.setBounds (nameRow.removeFromTop (36));
-
-    r.removeFromTop (10);
-    auto layerRow = r.removeFromTop (58);
-    layerRow.removeFromTop (20);
-    layerBox.setBounds (layerRow.removeFromTop (36));
+    r.removeFromTop (34 + 20 + 20);
+    nameEditor.setBounds (r.removeFromTop (36));
+    r.removeFromTop (14 + 20);
+    layerBox.setBounds (r.removeFromTop (36));
 
     auto footer = getLocalBounds().reduced (28, 24).removeFromBottom (32);
     visualizerButton.setBounds (footer.removeFromRight (150));
@@ -258,9 +261,9 @@ void SendView::paint (juce::Graphics& g)
     g.setColour (muted);
     g.setFont (uiFont (12.0f, true));
     g.drawText ("NAME IN TIDAL", r.removeFromTop (20), juce::Justification::centredLeft);
-    r.removeFromTop (48);
+    r.removeFromTop (36 + 14);
     g.drawText ("SHOW ON", r.removeFromTop (20), juce::Justification::centredLeft);
-    r.removeFromTop (46);
+    r.removeFromTop (36 + 18);
 
     // Status
     auto statusArea = r.removeFromTop (52);
@@ -275,7 +278,8 @@ void SendView::paint (juce::Graphics& g)
     g.drawFittedText (detail, statusArea, juce::Justification::topLeft, 2);
 
     // Level meter
-    auto meters = r.removeFromTop (22).withTrimmedRight (0);
+    r.removeFromTop (12);
+    auto meters = r.removeFromTop (20);
     for (int c = 0; c < 2; ++c)
     {
         auto bar = meters.removeFromTop (8).toFloat();

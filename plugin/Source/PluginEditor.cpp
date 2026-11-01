@@ -61,6 +61,7 @@ TidalEditor::~TidalEditor()
     proc.modelChanged.removeChangeListener (this);
     cinema.reset();
     proc.cinemaOpen = false;
+    proc.cinemaReady = false;
 }
 
 void TidalEditor::paint (juce::Graphics& g)
@@ -136,6 +137,7 @@ void TidalEditor::setFullscreen (bool shouldBeFullscreen)
     {
         cinema.reset();
         proc.cinemaOpen = false;
+        proc.cinemaReady = false;
         return;
     }
 

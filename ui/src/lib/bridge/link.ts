@@ -103,7 +103,8 @@ function handlePacket(p: LivePacket, blob: Uint8Array, receivedAt: number) {
     if (bpmChanged && store.settings.masterBpm === null) store.setSettings({});
     if (bpmChanged) useSessionStore.getState().syncDuration();
   }
-  if (store.link.cinema !== p.cinema) useSessionStore.setState({ link: { ...store.link, cinema: p.cinema } });
+  const cinemaReady = !!p.cinemaReady;
+  if (store.link.cinema !== p.cinema || store.link.cinemaReady !== cinemaReady) useSessionStore.setState({ link: { ...store.link, cinema: p.cinema, cinemaReady } });
 
   if (p.reset) {
     void reloadLiveFields();
@@ -214,7 +215,8 @@ export async function startLink(): Promise<InitData | null> {
   useSessionStore.setState({
     link: {
       connected: true,
-      plugin: backend.kind === 'juce',
+      // (&asplugin: the browser preview presents itself as the plug-in, for documentation pictures.)
+      plugin: backend.kind === 'juce' || new URLSearchParams(location.search).has('asplugin'),
       view: init.view,
       platform: init.platform,
       version: init.version,
@@ -222,6 +224,7 @@ export async function startLink(): Promise<InitData | null> {
       trackName: init.trackName,
       exportFolder: init.exportFolder,
       cinema: false,
+      cinemaReady: false,
     },
     // The full-screen window starts clean: only the scene.
     ...(init.view === 2 ? { uiVisible: false } : {}),

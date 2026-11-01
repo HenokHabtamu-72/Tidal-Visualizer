@@ -3,6 +3,7 @@ import { backendNow, dataChannel } from './backend';
 import { renderVideo } from '../../components/ui/recording';
 import { addFrameTap, getSceneCanvas } from '../../components/scene/Scene';
 import { useSessionStore } from '../../store/sessionStore';
+import { setFullscreen } from './native';
 
 /**
  * Started by the build machines (TIDAL_SELFTEST): checks what this system's web view offers,
@@ -75,8 +76,27 @@ export async function runSelfTest(init: InitData) {
       });
       setTimeout(() => resolve(''), 8000);
     });
+
+    // Full screen: a second web view in a window of its own. Its page must start, and it must close.
+    report.fullscreen = await testFullscreen(wait);
   } catch (err) {
     report.error = String((err as Error)?.stack ?? err);
   }
   await backendNow()!.call('tidal_selfTest', JSON.stringify(report));
+}
+
+async function testFullscreen(wait: (ms: number) => Promise<unknown>) {
+  const link = () => useSessionStore.getState().link;
+  const until = async (ok: () => boolean, ms: number) => {
+    for (let t = 0; t < ms && !ok(); t += 100) await wait(100);
+    return ok();
+  };
+  const started = performance.now();
+  await setFullscreen(true);
+  const opened = await until(() => link().cinemaReady, 30000);
+  const openMs = Math.round(performance.now() - started);
+  await wait(1500); // let it draw for a moment
+  await setFullscreen(false);
+  const closed = await until(() => !link().cinema, 10000);
+  return { ok: opened && closed, opened, closed, openMs };
 }

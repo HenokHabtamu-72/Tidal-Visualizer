@@ -187,7 +187,7 @@ juce::WebBrowserComponent::Options WebUIView::makeOptions()
         .withResourceProvider ([this] (const juce::String& url) { return getResource (url); })
         .withInitialisationData ("tidal", object ({ { "view", viewId },
                                                     { "platform", platformName() },
-                                                    { "selftest", selfTestPath.isNotEmpty() } }));
+                                                    { "selftest", selfTestPath.isNotEmpty() && viewId == 1 } }));
 
     const auto bind = [this] (auto method)
     {
@@ -339,6 +339,9 @@ juce::var WebUIView::sendsVar() const
 
 void WebUIView::nInit (const Args&, Completion completion)
 {
+    if (viewId == 2)
+        processor.cinemaReady = true;
+
     juce::Array<juce::var> midiList, audioList;
 
     for (int i = 0; i < kNumLayers; ++i)
@@ -933,6 +936,7 @@ juce::MemoryBlock WebUIView::makeLivePacket (juce::uint64 since)
         { "uiWriter", processor.getUiStateWriter() },
         { "mode", processor.getMode() == TidalProcessor::Mode::send ? "send" : "visualizer" },
         { "cinema", processor.cinemaOpen.load() },
+        { "cinemaReady", processor.cinemaReady.load() },
         { "liveRecording", main->isLiveRecording() },
         { "updates", updateList },
     });

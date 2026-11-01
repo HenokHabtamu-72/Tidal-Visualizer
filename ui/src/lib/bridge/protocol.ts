@@ -103,6 +103,8 @@ export interface LivePacket {
   uiWriter: number;
   mode: 'visualizer' | 'send';
   cinema: boolean;
+  /** The full-screen window's page has started. */
+  cinemaReady?: boolean;
   liveRecording: boolean;
   updates: LiveUpdate[];
 }

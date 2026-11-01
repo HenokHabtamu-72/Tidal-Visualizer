@@ -193,6 +193,8 @@ export interface LinkState {
   exportFolder: string;
   /** The full-screen window is showing (this view pauses). */
   cinema: boolean;
+  /** The full-screen window's page has started. */
+  cinemaReady: boolean;
 }
 
 export interface HostDisplay {
@@ -560,7 +562,7 @@ export const useSessionStore = create<SessionState>()((set, get) => {
     recording: null,
     rendering: null,
 
-    link: { connected: false, plugin: false, view: 1, platform: 'browser', version: '', hostName: '', trackName: '', exportFolder: '', cinema: false },
+    link: { connected: false, plugin: false, view: 1, platform: 'browser', version: '', hostName: '', trackName: '', exportFolder: '', cinema: false, cinemaReady: false },
     sends: [],
     masterCaptured: 0,
     soundtrack: 'auto',

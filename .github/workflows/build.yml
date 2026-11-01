@@ -182,12 +182,11 @@ jobs:
           merge-multiple: true
       - name: Commit
         run: |
-          mkdir -p Plugins ci-reports
+          mkdir -p Plugins
           cp artifacts/TIDAL-Windows-VST3.zip artifacts/TIDAL-macOS-VST3-AU.zip Plugins/
-          cp artifacts/selftest-* ci-reports/ 2>/dev/null || true
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add Plugins ci-reports
+          git add Plugins
           if git diff --cached --quiet; then echo "Nothing new"; exit 0; fi
           git commit -m "Build plug-ins from ${GITHUB_SHA::7} [skip ci]"
           for i in 1 2 3; do git pull --rebase --quiet && git push && break; sleep 5; done

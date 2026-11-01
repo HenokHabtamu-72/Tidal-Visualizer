@@ -126,6 +126,7 @@ public:
     std::atomic<int> editorWidth { 1280 }, editorHeight { 780 };
     /** The full-screen window is open (the editor's own view pauses meanwhile). */
     std::atomic<bool> cinemaOpen { false };
+    std::atomic<bool> cinemaReady { false };   // the full-screen window's page has started
 
     static juce::File getAppDataFolder();
 

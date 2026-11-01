@@ -134,3 +134,17 @@ if (TIDAL_BUILD_TESTS)
     target_link_libraries (tidal_analyse PRIVATE juce::juce_audio_formats juce::juce_dsp juce::juce_events juce::juce_graphics
                                                  juce::juce_recommended_config_flags)
 endif ()
+
+if (TIDAL_BUILD_TESTS AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    # Renders the native Send panel for the documentation (links the plug-in's classes directly).
+    juce_add_console_app (tidal_snapshots PRODUCT_NAME "tidal_snapshots" NEEDS_WEB_BROWSER TRUE NEEDS_WEBVIEW2 TRUE)
+    target_sources (tidal_snapshots PRIVATE tests/Snapshots.cpp ${TIDAL_CORE_SOURCES}
+        Source/GlobalSettings.cpp Source/PluginProcessor.cpp Source/PluginEditor.cpp Source/SendView.cpp Source/WebUIView.cpp)
+    target_include_directories (tidal_snapshots PRIVATE Source)
+    target_compile_definitions (tidal_snapshots PRIVATE
+        JucePlugin_Name="TIDAL" JucePlugin_VersionString="1.0.0"
+        JUCE_WEB_BROWSER=1 JUCE_USE_CURL=0 JUCE_MODAL_LOOPS_PERMITTED=1 JUCE_USE_MP3AUDIOFORMAT=1
+        JUCE_USE_WIN_WEBVIEW2=1 JUCE_USE_WIN_WEBVIEW2_WITH_STATIC_LINKING=1 DONT_SET_USING_JUCE_NAMESPACE=1)
+    target_link_libraries (tidal_snapshots PRIVATE TidalUIData juce::juce_audio_utils juce::juce_audio_formats
+        juce::juce_cryptography juce::juce_dsp juce::juce_gui_extra juce::juce_recommended_config_flags)
+endif ()

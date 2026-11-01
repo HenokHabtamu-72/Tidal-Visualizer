@@ -18,7 +18,7 @@ public:
     void paint (juce::Graphics&) override;
     void resized() override;
 
-    static constexpr int width = 460, height = 340;
+    static constexpr int width = 460, height = 384;
 
 private:
     struct LookAndFeel final : public juce::LookAndFeel_V4
@@ -29,6 +29,7 @@ private:
         void fillTextEditorBackground (juce::Graphics&, int w, int h, juce::TextEditor&) override;
         void drawTextEditorOutline (juce::Graphics&, int w, int h, juce::TextEditor&) override;
         juce::Font getComboBoxFont (juce::ComboBox&) override;
+        void positionComboBoxText (juce::ComboBox&, juce::Label&) override;
         juce::Font getTextButtonFont (juce::TextButton&, int) override;
         void drawPopupMenuBackground (juce::Graphics&, int w, int h) override;
     };

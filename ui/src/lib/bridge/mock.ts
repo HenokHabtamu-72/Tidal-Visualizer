@@ -439,7 +439,7 @@ export class MockBackend implements Backend {
           midi: [...this.midi].map(([layer, m]) => ({ layer, name: m.name, size: m.bytes.length })),
           audio: Array.from({ length: 9 }, (_, slot) => this.audioInfo(slot)),
           audioVersion: this.audioVersion,
-          exportFolder: 'Downloads',
+          exportFolder: params.has('asplugin') ? '~/Documents/TIDAL' : 'Downloads',
           liveSeq: this.seq,
           constants: { colsPerSec: COLS_PER_SEC, bands: BANDS, pitchMin: PITCH_MIN, bandsPerSemitone: BANDS_PER_SEMITONE, envRate: ENV_RATE },
         };

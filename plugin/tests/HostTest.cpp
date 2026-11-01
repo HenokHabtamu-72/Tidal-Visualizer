@@ -282,6 +282,8 @@ static void waitForSelfTest()
         CHECK ((bool) o->getProperty ("webgl2"), "no WebGL 2");
         CHECK ((int) o->getProperty ("liveBytes") > 8, "no live data from the plug-in");
         CHECK ((bool) render.getProperty ("ok", false), "video render failed: %s", render.getProperty ("error", "").toString().toRawUTF8());
+        const auto fullscreen = o->getProperty ("fullscreen");
+        CHECK ((bool) fullscreen.getProperty ("ok", false), "full-screen window failed: %s", juce::JSON::toString (fullscreen, true).toRawUTF8());
     }
 }
 
