@@ -101,7 +101,7 @@ TIDAL never changes your sound. Audio passes straight through, so you can leave 
 
 Click the palette button at the bottom right to open **Presets**. Each of the 40 presets is a complete look made for a style of music: a vibe (which also restyles the interface), an arrangement, a camera move, effects tuned to how that genre hits, and a shape for every sheet.
 
-![All 40 genre presets on one song, each name set in its own typeface](docs/media/presets.png)
+![All 40 genre presets on one song, each name set in its own typeface](docs/media/presets.jpg)
 
 - **Click a preset** to apply it. It stays highlighted until you change part of the look.
 - **Filter by genre** with the buttons above the grid, or click **Surprise me** for a random preset from the genre you're viewing.
