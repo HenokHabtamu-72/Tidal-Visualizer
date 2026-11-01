@@ -1,0 +1,7 @@
+node_modules
+dist
+dist-portable
+TIDAL.zip
+*.local
+.DS_Store
+blendswap/

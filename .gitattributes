@@ -1,0 +1,10 @@
+# Compiled plug-ins and media are binary: never touch line endings.
+Plugins/** binary
+docs/media/** binary
+*.png binary
+*.jpg binary
+*.gif binary
+*.mp4 binary
+*.zip binary
+*.tmesh binary
+*.mid binary

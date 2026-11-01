@@ -1,0 +1,97 @@
+[
+  {
+    "slug": "gorge-valley",
+    "title": "Gorge Valley Terrain",
+    "author": "MacroManJr",
+    "licence": "CC0",
+    "url": "https://blendswap.com/blend/7838",
+    "blend": "7838/Valley Terrain.blend",
+    "role": "terrain",
+    "options": {
+      "budget": 30000
+    }
+  },
+  {
+    "slug": "meteor-crater",
+    "title": "Meteor Crater, Arizona",
+    "author": "unixseb",
+    "licence": "CC-BY",
+    "url": "https://blendswap.com/blend/18628",
+    "blend": "18628/mc2.blend",
+    "role": "terrain",
+    "options": {
+      "budget": 30000,
+      "heightmap": {
+        "image": "heightmap_blender_3k.tif",
+        "texture": "diffuse_nosdw_4k.dds",
+        "grid": 190,
+        "crop": 0.55,
+        "relief": 0.11
+      }
+    }
+  },
+  {
+    "slug": "desert-canyon",
+    "title": "Low poly desert canyon",
+    "author": "artturi",
+    "licence": "CC0",
+    "url": "https://blendswap.com/blend/19120",
+    "blend": "19120/low_poly_canyon.blend",
+    "role": "terrain",
+    "options": {
+      "budget": 30000,
+      "exclude": "^Circle$",
+      "zmax": 12
+    }
+  },
+  {
+    "slug": "left-mitten",
+    "title": "Rock Formation - Left Mitten - Monument Valley in Arizona",
+    "author": "JonasDichelle",
+    "licence": "CC-BY",
+    "url": "https://blendswap.com/blend/18427",
+    "blend": "18427/BLEND.blend",
+    "role": "landmark",
+    "options": {
+      "budget": 30000,
+      "include": "^Cube$"
+    }
+  },
+  {
+    "slug": "floating-tree-island",
+    "title": "Low Poly Tree Floating Island",
+    "author": "utsavsharma",
+    "licence": "CC0",
+    "url": "https://blendswap.com/blend/18385",
+    "blend": "18385/icon.blend",
+    "role": "island",
+    "options": {
+      "budget": 12000
+    }
+  },
+  {
+    "slug": "flying-island",
+    "title": "Flying island",
+    "author": "StephanTitanyan",
+    "licence": "CC0",
+    "url": "https://blendswap.com/blend/23253",
+    "blend": "23253/23253-Flying island.blend",
+    "role": "island",
+    "options": {
+      "budget": 12000
+    }
+  },
+  {
+    "slug": "tiny-planet",
+    "title": "Low poly tiny planet",
+    "author": "kavabanga",
+    "licence": "CC-BY",
+    "url": "https://blendswap.com/blend/12191",
+    "blend": "12191/planet.blend",
+    "role": "planet",
+    "options": {
+      "budget": 12000,
+      "exclude": "^(Cube\\.018|Plane(\\.\\d+)?)$"
+    }
+  }
+]
