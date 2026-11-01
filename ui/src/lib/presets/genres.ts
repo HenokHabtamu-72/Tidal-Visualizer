@@ -269,7 +269,7 @@ const DEFS: Def[] = [
     name: 'Concrete',
     genre: 'Hip-hop & R&B',
     style: 'Drill',
-    tagline: 'Cold cascading panels in blue-white wire, grainy and sliding.',
+    tagline: 'Cold cascading panels of wire, grainy and sliding.',
     look: { vibe: 'datawire', arrangement: 'cascade', cameraMove: 'tour', fxGrain: 0.35, fxScanlines: 0.2, fxSplit: 0.3, fxFlash: 0.4, fxDrop: 0.6 },
     sheets: all(sheet('twist', 0.35)),
   },

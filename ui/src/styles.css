@@ -272,6 +272,11 @@ code {
 .settings-panel .module-head .segmented {
   flex: 1;
 }
+/* Five tabs: each as wide as its label, the spare room shared out. */
+.settings-panel .module-head .segmented button {
+  flex: 1 1 auto;
+  padding: 0 6px;
+}
 
 .module-title {
   display: inline-flex;
@@ -1148,7 +1153,7 @@ button.module-title svg {
   top: var(--gap);
   right: var(--gap);
   bottom: calc(var(--deck-h) + 2 * var(--gap));
-  width: 348px;
+  width: 364px;
   display: flex;
   flex-direction: column;
 }
