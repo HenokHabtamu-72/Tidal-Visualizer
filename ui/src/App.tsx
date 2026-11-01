@@ -12,7 +12,8 @@ import { startLink } from './lib/bridge/link';
 import { setFullscreen } from './lib/bridge/native';
 import { videoSize } from './lib/export/capture';
 import { formatTime } from './lib/format';
-import { hasRealFiles, useSessionStore } from './store/sessionStore';
+import { applySkin } from './lib/theme/skins';
+import { hasRealFiles, useSessionStore, useVibe } from './store/sessionStore';
 
 const SHORTCUTS: [string, string][] = [
   ['Space', 'Play / pause'],
@@ -211,7 +212,7 @@ function Identity() {
     <motion.div className="identity" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.16 }}>
       <span className="logo-mark" aria-hidden>
         <svg viewBox="0 0 20 20" width="20" height="20">
-          <path d="M4 12.5c2-3 4-3 6 0s4 3 6 0M4 8c2-3 4-3 6 0s4 3 6 0" fill="none" stroke="#000" strokeWidth="1.8" strokeLinecap="round" />
+          <path d="M4 12.5c2-3 4-3 6 0s4 3 6 0M4 8c2-3 4-3 6 0s4 3 6 0" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
         </svg>
       </span>
       <span className="wordmark">TIDAL</span>
@@ -305,6 +306,9 @@ function CinemaOverlay() {
 }
 
 export default function App() {
+  const vibe = useVibe();
+  // The interface follows the vibe: type, colours, shapes and panel material.
+  useEffect(() => void applySkin(vibe), [vibe]);
   const connected = useSessionStore((s) => s.link.connected);
   if (!connected) return <Startup />;
   return <Main />;

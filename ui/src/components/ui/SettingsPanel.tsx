@@ -19,6 +19,7 @@ import type { SoundtrackChoice } from '../../store/sessionStore';
 import { IconButton, Section, Segmented, Slider, Toggle } from './controls';
 import { renderVideo, resolveSoundtrack, startRecording, stopRecording } from './recording';
 import { chooseExportFolder, openExportFolder, openUrl, setMode } from '../../lib/bridge/native';
+import { displayStyle, skinOf } from '../../lib/theme/skins';
 
 const pct = (v: number) => `${Math.round(v * 100)}%`;
 const x2 = (v: number) => `${v.toFixed(2)}×`;
@@ -366,7 +367,7 @@ function VibeSection() {
             type="button"
             className={`vibe ${v.id === current ? 'is-active' : ''}`}
             aria-pressed={v.id === current}
-            title={`${v.name} · based on “${v.ref}” · recolours the layers`}
+            title={`${v.name} · based on “${v.ref}” · ${skinOf(v.id).name} interface · recolours the layers`}
             onClick={() => setVibe(v.id)}
           >
             <span
@@ -377,8 +378,10 @@ function VibeSection() {
                 <i key={i} style={{ '--c': c, '--i': i } as CSSProperties} />
               ))}
             </span>
-            <span className="vibe-name">{v.name}</span>
-            <span className="vibe-ref">{v.ref}</span>
+            <span className="vibe-name" style={displayStyle(skinOf(v.id), 12.5)}>
+              {v.name}
+            </span>
+            <span className="vibe-ref">{skinOf(v.id).name}</span>
           </button>
         ))}
       </div>
