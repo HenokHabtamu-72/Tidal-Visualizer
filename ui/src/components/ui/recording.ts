@@ -19,7 +19,8 @@ import { CanvasRecorder, saveBlob, timestampedName, videoSize } from '../../lib/
 import type { Aspect, VideoFormat } from '../../lib/export/capture';
 import type { CameraMove } from '../../lib/visualization/cinematic';
 import { formatBytes } from '../../lib/format';
-import { snapViewTo } from '../../lib/visualization/viewState';
+import { frame, snapViewTo } from '../../lib/visualization/viewState';
+import { OverlayCompositor, loadOverlayFonts, overlayOn } from '../../lib/brand/overlayState';
 import { useSessionStore } from '../../store/sessionStore';
 import type { RenderState, SoundtrackChoice } from '../../store/sessionStore';
 import { addFrameTap, getSceneCanvas, getSceneState } from '../scene/Scene';
@@ -187,6 +188,9 @@ export async function renderVideo(o: RenderOptions): Promise<{ ok: boolean; path
     for (let i = 0; i < 60 && canvas && !sized(); i++) await new Promise((r) => setTimeout(r, 50));
     if (!canvas || !sized()) throw new Error('the view could not reach the video size — make the TIDAL window larger');
     const { width, height } = canvas;
+    // Title and logo: each frame goes through a 2D canvas that adds them.
+    const overlay = overlayOn() ? new OverlayCompositor(width, height) : null;
+    if (overlay) await loadOverlayFonts(width, height);
 
     const videoCodec = await getFirstEncodableVideoCodec(['avc', 'vp9', 'vp8'], { width, height });
     if (!videoCodec) throw new Error('this system cannot encode video');
@@ -202,7 +206,7 @@ export async function renderVideo(o: RenderOptions): Promise<{ ok: boolean; path
     const t = await exportTarget(o.testSeconds ? `tidal-selftest.${ext}` : timestampedName(ext));
     file = t.file;
     output = new Output({ format: mp4 ? new Mp4OutputFormat() : new WebMOutputFormat(), target: t.target });
-    const video = new CanvasSource(canvas, { codec: videoCodec, quality: QUALITY_HIGH });
+    const video = new CanvasSource(overlay?.canvas ?? canvas, { codec: videoCodec, quality: QUALITY_HIGH });
     output.addVideoTrack(video, { frameRate: o.fps });
     const audio = audioBuffer && audioCodec ? new AudioBufferSource({ codec: audioCodec, quality: QUALITY_HIGH }) : null;
     if (audio) output.addAudioTrack(audio);
@@ -220,6 +224,7 @@ export async function renderVideo(o: RenderOptions): Promise<{ ok: boolean; path
       const time = i / o.fps;
       engine.setManualTime(Math.min(start + time, song - 1e-3)); // the tail holds the final state
       root.advance(t0 + time + 1 / o.fps, true);
+      overlay?.draw(canvas, time, frame.bass);
       await video.add(time, 1 / o.fps); // captures the canvas synchronously, then waits for the encoder
       if (i % 10 === 0) {
         progress('frames', i);
@@ -280,7 +285,9 @@ async function startCodecSession(canvas: HTMLCanvasElement, o: RecordOptions): P
   const audioCodec = o.withAudio ? await getFirstEncodableAudioCodec(mp4 ? ['aac', 'opus'] : ['opus', 'vorbis'], { numberOfChannels: 2, sampleRate: 48000 }) : null;
   const { file, target } = await exportTarget(timestampedName(mp4 ? 'mp4' : 'webm'));
   const output = new Output({ format: mp4 ? new Mp4OutputFormat() : new WebMOutputFormat(), target });
-  const video = new CanvasSource(canvas, { codec: videoCodec, quality: QUALITY_HIGH });
+  const overlay = overlayOn() ? new OverlayCompositor(canvas.width, canvas.height) : null;
+  if (overlay) await loadOverlayFonts(canvas.width, canvas.height);
+  const video = new CanvasSource(overlay?.canvas ?? canvas, { codec: videoCodec, quality: QUALITY_HIGH });
   output.addVideoTrack(video, { frameRate: o.fps });
   const audio = audioCodec ? new AudioBufferSource({ codec: audioCodec, quality: QUALITY_HIGH }) : null;
   if (audio) output.addAudioTrack(audio);
@@ -297,6 +304,7 @@ async function startCodecSession(canvas: HTMLCanvasElement, o: RecordOptions): P
     if (busy || now - last < minGap || error) return; // the encoder is behind: skip this frame
     last = now;
     busy = true;
+    overlay?.draw(canvas, (now - t0) / 1000, frame.bass);
     video
       .add((now - t0) / 1000, 1 / o.fps)
       .catch((err: Error) => (error = err))
@@ -339,6 +347,7 @@ async function startCodecSession(canvas: HTMLCanvasElement, o: RecordOptions): P
           await new Promise<void>((resolve) => {
             const untapLast = addFrameTap(() => {
               untapLast();
+              overlay?.draw(canvas, stoppedAt, frame.bass);
               video.add(stoppedAt, 1 / o.fps).catch((err: Error) => (error = err)).finally(resolve);
             });
             window.setTimeout(resolve, 3000);

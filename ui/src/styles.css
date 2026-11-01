@@ -2227,3 +2227,52 @@ button.module-title svg {
   bottom: 21%;
   width: 13%;
 }
+
+/* Title card and logo over the live view (drawn like the videos get them). */
+.overlay-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* Brand: an image slot (artwork, logo) with its thumbnail. */
+.brand-image {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 10px;
+}
+.brand-thumb {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  overflow: hidden;
+  border-radius: var(--r-chip);
+  background: var(--chip);
+  color: var(--muted);
+}
+.brand-thumb.is-logo {
+  background: repeating-conic-gradient(var(--chip) 0 25%, var(--card-2) 0 50%) 0 0 / 10px 10px;
+}
+.brand-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.brand-thumb.is-logo img {
+  object-fit: contain;
+}
+.brand-image-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.brand-image-text .small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

@@ -7,6 +7,7 @@ import { engine } from '../../lib/audio/playbackEngine';
 import { advanceFrame, frame } from '../../lib/visualization/viewState';
 import { beatAt, envelopeAt } from '../../lib/audio/rhythm';
 import { saveBlob, timestampedName } from '../../lib/export/capture';
+import { OverlayCompositor, overlayOn } from '../../lib/brand/overlayState';
 import { capturedBassAt, masterBass } from '../../lib/bridge/link';
 import { allFields, getField, setMaxTextureSize } from '../../lib/visualization/audioField';
 import { analyse, dropStateAt } from '../../lib/visualization/musicEvents';
@@ -18,6 +19,7 @@ import { Landscape } from './Landscape';
 import { Props } from './Props';
 import { TerrainStack } from './TerrainLayer';
 import { PostFx } from './PostFx';
+import { Artwork } from './Artwork';
 
 let canvasEl: HTMLCanvasElement | null = null;
 const frameTaps = new Set<() => void>();
@@ -112,7 +114,10 @@ function ScreenshotTaker() {
   useFrame(() => {
     if (!pending.current) return;
     pending.current = false;
-    gl.domElement.toBlob((blob) => blob && void saveBlob(blob, timestampedName('png'), 'PNG'), 'image/png');
+    // With a title or logo, the picture goes through the same 2D overlay videos get (title fully in).
+    const target = overlayOn() ? new OverlayCompositor(gl.domElement.width, gl.domElement.height) : null;
+    target?.draw(gl.domElement, 3, frame.bass);
+    (target?.canvas ?? gl.domElement).toBlob((blob) => blob && void saveBlob(blob, timestampedName('png'), 'PNG'), 'image/png');
   }, 2);
   return null;
 }
@@ -153,6 +158,7 @@ export function Scene({ fixedDpr, paused = false }: { fixedDpr?: number; paused?
       <Landscape />
       <Props />
       <TerrainStack />
+      <Artwork />
       <CameraRig />
       <PostFx />
       <ScreenshotTaker />

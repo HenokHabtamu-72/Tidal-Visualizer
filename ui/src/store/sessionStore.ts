@@ -13,6 +13,9 @@ import type { ShapeId } from '../lib/visualization/shapes';
 import type { ObjectEdit } from '../lib/visualization/sceneObjects';
 import type { CameraMove } from '../lib/visualization/cinematic';
 import type { Aspect } from '../lib/export/capture';
+import { ARTWORK, decodeImage, paletteFromImage, prepareImage } from '../lib/brand/images';
+import type { BrandImage, ImageSlot } from '../lib/brand/images';
+import type { LogoCorner, TitlePlace, TitleShow } from '../lib/brand/overlay';
 import { midiBassEnvelope } from '../lib/audio/rhythm';
 import { AUDIO_PITCH_HIGH, AUDIO_PITCH_LOW, SOUNDTRACK_SLOT, base64ToBytes, sourceKey } from '../lib/bridge/protocol';
 import type { AudioSlotInfo, LayerSource, SendEntry } from '../lib/bridge/protocol';
@@ -147,9 +150,26 @@ export interface Settings {
   fxHue: number;
   /** Sparks fly off the sheets on hits. */
   fxSparks: number;
+  // Branding: your artwork in the scene, a title card and your logo over videos.
+  /** The artwork as a floating cover or a spinning record (at the centre of a Halo), or hidden. */
+  artworkShow: ArtworkShow;
+  artworkSize: number;
+  /** How much the artwork swells with the bass. */
+  artworkPulse: number;
+  titleShow: TitleShow;
+  titleArtist: string;
+  titleTrack: string;
+  titlePlace: TitlePlace;
+  logoCorner: LogoCorner;
+  /** Logo size as a share of the frame's short side. */
+  logoSize: number;
+  logoOpacity: number;
+  /** How much the logo pulses with the bass. */
+  logoPulse: number;
 }
 
 export type MirrorMode = 'off' | 'x' | 'y' | 'xy';
+export type ArtworkShow = 'off' | 'card' | 'vinyl';
 
 export interface Preset {
   id: string;
@@ -273,6 +293,17 @@ export const DEFAULT_SETTINGS: Settings = {
   fxScanlines: 0,
   fxHue: 0,
   fxSparks: 0,
+  artworkShow: 'card',
+  artworkSize: 1,
+  artworkPulse: 0.5,
+  titleShow: 'off',
+  titleArtist: '',
+  titleTrack: '',
+  titlePlace: 'bottom',
+  logoCorner: 'tr',
+  logoSize: 0.12,
+  logoOpacity: 0.9,
+  logoPulse: 0.3,
 };
 
 const DEFAULT_SYNTHS: SynthKind[] = ['piano', 'pad', 'pluck', 'bass'];
@@ -351,7 +382,7 @@ interface SessionState {
   uiVisible: boolean;
   layersOpen: boolean;
   settingsOpen: boolean;
-  settingsTab: 'vibe' | 'scene' | 'export';
+  settingsTab: 'vibe' | 'scene' | 'brand' | 'export';
   /** The video frame chosen in Export; the view takes its shape while Export is open. */
   exportAspect: Aspect;
   /** Show the chosen video frame (and the Reels / TikTok safe areas) while Export is open. */
@@ -379,6 +410,14 @@ interface SessionState {
   loadFiles: (files: File[]) => Promise<void>;
   /** Routes dropped/picked files: MIDI fills layers, one audio file becomes the export soundtrack. */
   loadAny: (files: File[]) => Promise<void>;
+  /** Your artwork (slot 0) and logo (slot 1), decoded. */
+  brand: { artwork: BrandImage | null; logo: BrandImage | null };
+  /** Stores an image in the project (downscaled) and shows it. */
+  setBrandImage: (slot: ImageSlot, bytes: Uint8Array, name: string) => Promise<void>;
+  pickBrandImage: (slot: ImageSlot) => Promise<void>;
+  clearBrandImage: (slot: ImageSlot) => Promise<void>;
+  /** Recolours the layers from the artwork's palette. */
+  coloursFromArtwork: () => void;
   /** Native file dialog. */
   pickFiles: (kind: 'midi' | 'audio' | 'any', target: { layer?: number; soundtrack?: boolean }) => Promise<void>;
   loadAudio: (file: File | { path: string; name: string }) => Promise<void>;
@@ -402,6 +441,8 @@ interface SessionState {
   toggleMute: (i: number) => void;
   rename: (i: number, name: string) => void;
   setSettings: (patch: Partial<Settings>) => void;
+  /** Changes the arrangement; Halo nests the sheets as rings, leaving it flattens them again. */
+  setArrangement: (id: ArrangementId) => void;
   /** Shows 1–8 sheets; layers beyond the count keep their files but are hidden. */
   setLayerCount: (n: number) => void;
   /** Clears every layer's Move offsets, back to the arrangement. */
@@ -669,10 +710,64 @@ export const useSessionStore = create<SessionState>()((set, get) => {
       await Promise.all(chosen.map((target, k) => get().loadFile(target, midiFiles[k])));
     },
 
+    brand: { artwork: null, logo: null },
+
+    async setBrandImage(slot, bytes, name) {
+      try {
+        const fitted = await prepareImage(bytes, slot);
+        const ok = await native.setImage(slot, name, fitted.mime, fitted.bytes);
+        if (!ok) throw new Error('the image is too large');
+        const image = await decodeImage(fitted.bytes, name);
+        set((st) => {
+          const old = slot === ARTWORK ? st.brand.artwork : st.brand.logo;
+          if (old) URL.revokeObjectURL(old.url);
+          return { brand: slot === ARTWORK ? { ...st.brand, artwork: image } : { ...st.brand, logo: image } };
+        });
+        get().showToast(slot === ARTWORK ? `Artwork: ${name}` : `Logo: ${name}`);
+      } catch (err) {
+        get().showToast(`Could not use that image: ${(err as Error).message}.`, 'error');
+      }
+    },
+
+    async pickBrandImage(slot) {
+      let picked: native.PickedFile[];
+      try {
+        picked = await native.pickFiles('image', false);
+      } catch (err) {
+        get().showToast((err as Error).message, 'error');
+        return;
+      }
+      const f = picked?.find((p) => p.kind === 'image' && p.b64);
+      if (f?.b64) await get().setBrandImage(slot, base64ToBytes(f.b64), f.name);
+    },
+
+    async clearBrandImage(slot) {
+      await native.clearImage(slot).catch(() => undefined);
+      set((st) => {
+        const old = slot === ARTWORK ? st.brand.artwork : st.brand.logo;
+        if (old) URL.revokeObjectURL(old.url);
+        return { brand: slot === ARTWORK ? { ...st.brand, artwork: null } : { ...st.brand, logo: null } };
+      });
+    },
+
+    coloursFromArtwork() {
+      const art = get().brand.artwork;
+      if (!art) return;
+      const palette = paletteFromImage(art.image, 4);
+      if (!palette.length) return get().showToast('The artwork has no strong colours to use.', 'error');
+      const count = get().settings.layerCount;
+      for (let i = 0; i < count; i++) get().setLayerVisual(i, { color: palette[i % palette.length] });
+      get().showToast(`Layers recoloured from the artwork (${palette.length} colours).`);
+    },
+
     async loadAny(files) {
+      const image = files.find((f) => f.type.startsWith('image/') || /\.(png|jpe?g|webp|gif|bmp)$/i.test(f.name));
+      if (image) await get().setBrandImage(ARTWORK, new Uint8Array(await image.arrayBuffer()), image.name);
+      files = files.filter((f) => f !== image);
+      if (!files.length) return;
       const midi = files.filter((f) => isMidiFileName(f.name));
       const audio = files.filter((f) => !isMidiFileName(f.name) && (isAudioFileName(f.name) || f.type.startsWith('audio/')));
-      if (midi.length + audio.length < files.length) get().showToast('Only MIDI (.mid, .midi) and audio files can be loaded.', 'error');
+      if (midi.length + audio.length < files.length) get().showToast('Only MIDI (.mid, .midi), audio and image files can be loaded.', 'error');
       if (audio.length > 1) get().showToast('One audio file at a time — the first one was used.');
       await Promise.all([midi.length ? get().loadFiles(midi) : null, audio.length ? get().loadAudio(audio[0]) : null]);
     },
@@ -874,6 +969,17 @@ export const useSessionStore = create<SessionState>()((set, get) => {
       if (s.tempoMode !== prev.tempoMode || s.masterBpm !== prev.masterBpm || s.layerCount !== prev.layerCount) rebuild();
       else if (s.sharedPitch !== prev.sharedPitch) {
         set((st) => ({ timeline: { ...st.timeline, pitchRanges: rangesFor(st.timeline.tracks, st.timeline.audioKeys, s.sharedPitch) } }));
+      }
+    },
+    setArrangement(id) {
+      const prev = get().settings.arrangement;
+      get().setSettings({ arrangement: id });
+      const count = get().settings.layerCount;
+      if (id === 'halo') {
+        const step = Math.min(0.4, 1.25 / Math.max(1, count - 1));
+        for (let i = 0; i < count; i++) get().setLayerVisual(i, { shape: 'halo', shapeAmount: 0.25 + step * i });
+      } else if (prev === 'halo') {
+        get().layers.forEach((l, i) => l.visual.shape === 'halo' && get().setLayerVisual(i, { shape: 'flat', shapeAmount: 1 }));
       }
     },
     setVibe(id) {
@@ -1178,7 +1284,9 @@ export function applyRemoteInstance(json: string) {
 
 export function globalPrefsJson(): string {
   const s = useSessionStore.getState();
-  return JSON.stringify({ settings: s.settings, layers: s.layers, loop: s.loop } satisfies GlobalPrefs);
+  // The song's title belongs to its project, not to the next one.
+  const { titleArtist: _artist, titleTrack: _track, ...settings } = s.settings;
+  return JSON.stringify({ settings, layers: s.layers, loop: s.loop });
 }
 
 export function presetsJson(): string {

@@ -254,6 +254,19 @@ juce::WebBrowserComponent::Options WebUIView::makeOptions()
             processor.clearMidi ((int) a[0]);
             return juce::var (true);
         }))
+        .withNativeFunction ("tidal_setImage", simple ([this] (const Args& a)
+        {
+            juce::MemoryBlock data;
+            if (! fromBase64 (a[3].toString(), data) || data.getSize() == 0 || data.getSize() > TidalProcessor::kMaxImageBytes)
+                return juce::var (false);
+            processor.setImage ((int) a[0], a[1].toString(), a[2].toString(), data);
+            return juce::var (true);
+        }))
+        .withNativeFunction ("tidal_clearImage", simple ([this] (const Args& a)
+        {
+            processor.clearImage ((int) a[0]);
+            return juce::var (true);
+        }))
         .withNativeFunction ("tidal_clearAudio", simple ([this] (const Args& a)
         {
             processor.clearAudioFile ((int) a[0]);
@@ -354,6 +367,14 @@ void WebUIView::nInit (const Args&, Completion completion)
     for (int i = 0; i <= TidalProcessor::kSoundtrackSlot; ++i)
         audioList.add (processor.getAudioSlotInfo (i));
 
+    juce::Array<juce::var> imageList;
+    for (int i = 0; i < TidalProcessor::kNumImages; ++i)
+    {
+        const auto img = processor.getImage (i);
+        if (img.data.getSize() > 0)
+            imageList.add (object ({ { "slot", i }, { "name", img.name }, { "mime", img.mime }, { "size", (int) img.data.getSize() } }));
+    }
+
     const auto constants = object ({ { "colsPerSec", kColsPerSec }, { "bands", kBands }, { "pitchMin", kPitchMin },
                                      { "bandsPerSemitone", kBandsPerSemitone }, { "envRate", kEnvRate } });
 
@@ -374,6 +395,8 @@ void WebUIView::nInit (const Args&, Completion completion)
         { "sends", sendsVar() },
         { "registryVersion", (int) processor.getHub().getRegistryVersion() },
         { "midi", midiList },
+        { "images", imageList },
+        { "imagesVersion", (int) processor.getImagesVersion() },
         { "audio", audioList },
         { "audioVersion", (int) processor.getAudioVersion() },
         { "exportFolder", getExportFolder().getFullPathName() },
@@ -388,8 +411,9 @@ void WebUIView::nPickFiles (const Args& args, Completion completion)
     const bool multiple = (bool) args[1];
     const auto patterns = kind == "midi"  ? juce::String ("*.mid;*.midi")
                         : kind == "audio" ? juce::String ("*.wav;*.wave;*.aif;*.aiff;*.flac;*.ogg;*.mp3;*.m4a;*.aac;*.caf")
+                        : kind == "image" ? juce::String ("*.png;*.jpg;*.jpeg;*.webp;*.gif;*.bmp")
                                           : juce::String ("*.mid;*.midi;*.wav;*.wave;*.aif;*.aiff;*.flac;*.ogg;*.mp3;*.m4a;*.aac;*.caf");
-    const auto title = kind == "midi" ? "Choose MIDI files" : kind == "audio" ? "Choose an audio file" : "Choose MIDI or audio files";
+    const auto title = kind == "midi" ? "Choose MIDI files" : kind == "audio" ? "Choose an audio file" : kind == "image" ? "Choose an image" : "Choose MIDI or audio files";
 
     chooser = std::make_unique<juce::FileChooser> (title, juce::File(), patterns);
     auto chooserFlags = juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles;
@@ -408,13 +432,14 @@ void WebUIView::nPickFiles (const Args& args, Completion completion)
                 continue;
 
             const auto isMidi = f.hasFileExtension ("mid;midi");
+            const auto isImage = f.hasFileExtension ("png;jpg;jpeg;webp;gif;bmp");
             auto* o = new juce::DynamicObject();
             o->setProperty ("name", f.getFileName());
             o->setProperty ("path", f.getFullPathName());
             o->setProperty ("size", (double) f.getSize());
-            o->setProperty ("kind", isMidi ? "midi" : (isAudioFileName (f.getFileName()) ? "audio" : "other"));
+            o->setProperty ("kind", isMidi ? "midi" : isImage ? "image" : (isAudioFileName (f.getFileName()) ? "audio" : "other"));
 
-            if (isMidi && f.getSize() <= 32 * 1024 * 1024)
+            if ((isMidi && f.getSize() <= 32 * 1024 * 1024) || (isImage && f.getSize() <= 25 * 1024 * 1024))
             {
                 juce::MemoryBlock data;
                 if (f.loadFileAsData (data))
@@ -807,6 +832,12 @@ std::optional<juce::WebBrowserComponent::Resource> WebUIView::getResource (const
         return juce::WebBrowserComponent::Resource { toBytes (m.data.getData(), m.data.getSize()), "audio/midi" };
     }
 
+    if (what == "image")
+    {
+        const auto img = processor.getImage (parts[1].getIntValue());
+        return juce::WebBrowserComponent::Resource { toBytes (img.data.getData(), img.data.getSize()), img.mime.isNotEmpty() ? img.mime : binary };
+    }
+
     return std::nullopt;
 }
 
@@ -937,6 +968,7 @@ juce::MemoryBlock WebUIView::makeLivePacket (juce::uint64 since)
         { "mode", processor.getMode() == TidalProcessor::Mode::send ? "send" : "visualizer" },
         { "cinema", processor.cinemaOpen.load() },
         { "cinemaReady", processor.cinemaReady.load() },
+        { "imagesVersion", (int) processor.getImagesVersion() },
         { "liveRecording", main->isLiveRecording() },
         { "updates", updateList },
     });

@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { motion } from 'framer-motion';
-import { Camera, Circle, Eye, EyeOff, FolderOpen, Radio, RotateCcw, Save, Square, Trash, X } from 'lucide-react';
+import { Camera, Circle, Eye, EyeOff, FolderOpen, ImageIcon, Palette, Radio, RotateCcw, Save, Square, Trash, Upload, X } from 'lucide-react';
 import type { Quality } from '../../types';
 import { supportedVideoFormats, videoSize } from '../../lib/export/capture';
 import type { Aspect, VideoSize } from '../../lib/export/capture';
@@ -17,7 +17,10 @@ import type { ObjectEdit, SceneObject } from '../../lib/visualization/sceneObjec
 import { ArrangementIcon } from './thumbnails';
 import models from '../../assets/models/models.json';
 import { useSessionStore, useVibe } from '../../store/sessionStore';
-import type { MirrorMode, SoundtrackChoice } from '../../store/sessionStore';
+import type { ArtworkShow, MirrorMode, SoundtrackChoice } from '../../store/sessionStore';
+import { ARTWORK, LOGO } from '../../lib/brand/images';
+import type { ImageSlot } from '../../lib/brand/images';
+import type { LogoCorner, TitlePlace, TitleShow } from '../../lib/brand/overlay';
 import { IconButton, Section, Segmented, Slider, Toggle } from './controls';
 import { renderVideo, resolveSoundtrack, startRecording, stopRecording } from './recording';
 import { chooseExportFolder, openExportFolder, openUrl, setMode } from '../../lib/bridge/native';
@@ -470,7 +473,7 @@ function ArrangementSection() {
             aria-checked={a.id === arrangement}
             className={`arrange-tile ${a.id === arrangement ? 'is-active' : ''}`}
             title={a.hint}
-            onClick={() => setSettings({ arrangement: a.id })}
+            onClick={() => useSessionStore.getState().setArrangement(a.id)}
           >
             <ArrangementIcon id={a.id} count={count} />
             <span>{a.name}</span>
@@ -625,9 +628,95 @@ function EffectsSection() {
   );
 }
 
+const ARTWORK_SHOW: { value: ArtworkShow; label: string; hint: string }[] = [
+  { value: 'off', label: 'Off', hint: 'Keep the artwork out of the scene' },
+  { value: 'card', label: 'Card', hint: 'A floating cover (round, in the centre of a Halo)' },
+  { value: 'vinyl', label: 'Vinyl', hint: 'A spinning record with your artwork as its label' },
+];
+const TITLE_SHOW: { value: TitleShow; label: string; hint: string }[] = [
+  { value: 'off', label: 'Off', hint: 'No title' },
+  { value: 'intro', label: 'Intro', hint: 'Fades in at the start, holds about five seconds, fades out' },
+  { value: 'always', label: 'Always', hint: 'Stays on for the whole video' },
+];
+const TITLE_PLACE: { value: TitlePlace; label: string; hint: string }[] = [
+  { value: 'bottom', label: 'Bottom', hint: 'Lower left (above the captions on 9:16)' },
+  { value: 'center', label: 'Centre', hint: 'Large, in the middle' },
+  { value: 'top', label: 'Top', hint: 'Upper left' },
+];
+const LOGO_CORNERS: { value: LogoCorner; label: string; hint: string }[] = [
+  { value: 'off', label: 'Off', hint: 'No logo' },
+  { value: 'tl', label: 'Top L', hint: 'Top left' },
+  { value: 'tr', label: 'Top R', hint: 'Top right' },
+  { value: 'bl', label: 'Bot L', hint: 'Bottom left' },
+  { value: 'br', label: 'Bot R', hint: 'Bottom right' },
+];
+
+function BrandImageRow({ slot, label }: { slot: ImageSlot; label: string }) {
+  const image = useSessionStore((s) => (slot === ARTWORK ? s.brand.artwork : s.brand.logo));
+  const { pickBrandImage, clearBrandImage } = useSessionStore.getState();
+  return (
+    <div className="brand-image">
+      <span className={`brand-thumb ${slot === ARTWORK ? 'is-art' : 'is-logo'}`}>{image ? <img src={image.url} alt="" /> : <ImageIcon size={16} />}</span>
+      <div className="brand-image-text">
+        <span className="field-label">{label}</span>
+        <span className="small">{image ? `${image.width}×${image.height}` : slot === ARTWORK ? 'PNG or JPEG, square works best' : 'PNG with transparency works best'}</span>
+      </div>
+      <button type="button" className="text-btn" onClick={() => void pickBrandImage(slot)}>
+        <Upload size={12} /> {image ? 'Change' : 'Choose'}
+      </button>
+      {image && (
+        <button type="button" className="text-btn danger" onClick={() => void clearBrandImage(slot)}>
+          <Trash size={12} /> Remove
+        </button>
+      )}
+    </div>
+  );
+}
+
+function BrandSection() {
+  const s = useSessionStore((st) => st.settings);
+  const hasArt = useSessionStore((st) => !!st.brand.artwork);
+  const { setSettings, coloursFromArtwork } = useSessionStore.getState();
+  return (
+    <>
+      <Section title="Artwork" sub="Your cover in the scene.">
+        <BrandImageRow slot={ARTWORK} label="Cover art" />
+        <Segmented label="Show as" value={s.artworkShow} onChange={(artworkShow) => setSettings({ artworkShow })} options={ARTWORK_SHOW} />
+        <Slider label="Size" value={s.artworkSize} min={0.5} max={2} onChange={(v) => setSettings({ artworkSize: v })} format={x2} />
+        <Slider label="Bass swell" value={s.artworkPulse} min={0} max={1} onChange={(v) => setSettings({ artworkPulse: v })} format={pct} />
+        <button type="button" className="btn wide" disabled={!hasArt} onClick={coloursFromArtwork}>
+          <Palette size={14} /> Colour the layers from the artwork
+        </button>
+        <p className="small">Drop an image anywhere to use it as your artwork. In the Halo arrangement it sits in the middle of the rings.</p>
+      </Section>
+      <Section title="Title" sub="Over your videos.">
+        <label className="field is-stacked">
+          <span className="field-label">Artist</span>
+          <input className="text" id="title-artist" value={s.titleArtist} maxLength={60} placeholder="Artist name" onChange={(e) => setSettings({ titleArtist: e.target.value })} />
+        </label>
+        <label className="field is-stacked">
+          <span className="field-label">Song</span>
+          <input className="text" id="title-track" value={s.titleTrack} maxLength={80} placeholder="Song title" onChange={(e) => setSettings({ titleTrack: e.target.value })} />
+        </label>
+        <Segmented label="Show" value={s.titleShow} onChange={(titleShow) => setSettings({ titleShow })} options={TITLE_SHOW} />
+        <Segmented label="Place" value={s.titlePlace} onChange={(titlePlace) => setSettings({ titlePlace })} options={TITLE_PLACE} />
+        <p className="small">Set in this vibe’s typefaces. Shown in the view, PNGs, renders and recordings.</p>
+      </Section>
+      <Section title="Logo" sub="Your mark in a corner.">
+        <BrandImageRow slot={LOGO} label="Logo" />
+        <Segmented label="Corner" value={s.logoCorner} onChange={(logoCorner) => setSettings({ logoCorner })} options={LOGO_CORNERS} />
+        <Slider label="Size" value={s.logoSize} min={0.05} max={0.3} onChange={(v) => setSettings({ logoSize: v })} format={pct} />
+        <Slider label="Opacity" value={s.logoOpacity} min={0.1} max={1} onChange={(v) => setSettings({ logoOpacity: v })} format={pct} />
+        <Slider label="Bass pulse" value={s.logoPulse} min={0} max={1} onChange={(v) => setSettings({ logoPulse: v })} format={pct} hint="The logo swells with the kick and bass" />
+      </Section>
+    </>
+  );
+}
+
 const TABS = [
   { value: 'vibe', label: 'Vibe' },
   { value: 'scene', label: 'Scene' },
+  { value: 'brand', label: 'Brand' },
   { value: 'export', label: 'Export' },
 ] as const;
 
@@ -749,6 +838,8 @@ export function SettingsPanel() {
             </Section>
           </>
         )}
+
+        {tab === 'brand' && <BrandSection />}
 
         {tab === 'export' && (
           <>

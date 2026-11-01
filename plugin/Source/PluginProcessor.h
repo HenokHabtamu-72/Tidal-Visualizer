@@ -72,6 +72,15 @@ public:
     void clearMidi (int layer);
     MidiFile getMidi (int layer) const;
 
+    /** Your artwork (cover art in the scene) and logo (over videos), kept in the project. */
+    struct Image { juce::String name, mime; juce::MemoryBlock data; };
+    static constexpr int kNumImages = 2;   // 0: artwork, 1: logo
+    static constexpr size_t kMaxImageBytes = 8 * 1024 * 1024;
+    void setImage (int slot, const juce::String& name, const juce::String& mime, const juce::MemoryBlock& data);
+    void clearImage (int slot);
+    Image getImage (int slot) const;
+    juce::uint32 getImagesVersion() const noexcept      { return imagesVersion.load(); }
+
     static constexpr int kSoundtrackSlot = kNumLayers;   // slots 0–7: a layer's audio file; 8: the export soundtrack
     using AudioDone = std::function<void (const juce::var& info)>;
     void loadAudioFile (int slot, const juce::File& file, AudioDone onDone);
@@ -145,6 +154,8 @@ private:
     Mode mode = Mode::visualizer;
     std::array<LayerSource, kNumLayers> sources;
     std::array<MidiFile, kNumLayers> midi;
+    std::array<Image, kNumImages> images;
+    std::atomic<juce::uint32> imagesVersion { 1 };
     juce::String uiState;
     std::atomic<juce::uint32> sourcesVersion { 1 }, uiStateVersion { 1 }, audioVersion { 1 };
     std::atomic<int> uiStateWriter { 0 };

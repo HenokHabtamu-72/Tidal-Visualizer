@@ -5,6 +5,7 @@ import { Scene } from './components/scene/Scene';
 import { MidiUploadPanel } from './components/ui/MidiUploadPanel';
 import { SettingsPanel } from './components/ui/SettingsPanel';
 import { TransportBar } from './components/ui/TransportBar';
+import { OverlayLayer } from './components/ui/OverlayLayer';
 import { IconButton } from './components/ui/controls';
 import { cancelRender, stopRecording } from './components/ui/recording';
 import { engine } from './lib/audio/playbackEngine';
@@ -367,6 +368,7 @@ function Main() {
     <div className="app">
       <div className={`stage ${box ? 'is-boxed' : ''}`} style={box ? { width: box.w, height: box.h } : undefined}>
         <Scene fixedDpr={previewing ? undefined : box?.dpr} paused={paused} />
+        <OverlayLayer />
       </div>
       {previewing && box && <FrameGuides aspect={exportAspect} w={box.w} h={box.h} />}
 

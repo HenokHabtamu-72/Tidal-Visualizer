@@ -8,7 +8,7 @@ export const SHEET_DEPTH = 8;
 /** Height of the lowest sheet in the stack. */
 export const BASE_Y = 2.3;
 
-export type ArrangementId = 'stack' | 'side' | 'stairs' | 'spiral' | 'fan' | 'cascade' | 'ring' | 'petals' | 'tiles';
+export type ArrangementId = 'stack' | 'side' | 'stairs' | 'spiral' | 'fan' | 'cascade' | 'ring' | 'petals' | 'tiles' | 'halo';
 
 export const ARRANGEMENTS: { id: ArrangementId; name: string; hint: string }[] = [
   { id: 'stack', name: 'Stack', hint: 'Aligned, one above the other' },
@@ -20,6 +20,7 @@ export const ARRANGEMENTS: { id: ArrangementId; name: string; hint: string }[] =
   { id: 'ring', name: 'Ring', hint: 'Standing upright in a circle, facing in' },
   { id: 'petals', name: 'Petals', hint: 'Flat round the centre, pointing out' },
   { id: 'tiles', name: 'Tiles', hint: 'Laid out flat in a grid' },
+  { id: 'halo', name: 'Halo', hint: 'Standing on one centre, facing you: with Halo shapes, rings of sound round your artwork' },
 ];
 
 export type Vec3 = [number, number, number];
@@ -27,7 +28,12 @@ export interface Pose {
   position: Vec3;
   /** [tilt, turn, roll], radians. */
   rotation: Vec3;
+  /** Half the sheet's footprint along its own x and z, when its shape reaches past the flat sheet. */
+  extent?: [number, number];
 }
+
+/** Where a Halo stands: on one centre, upright, facing the default camera. */
+export const HALO_CENTER: Vec3 = [0, 2.3 + 9.4, 0];
 
 const W = SHEET_WIDTH;
 const D = SHEET_DEPTH;
@@ -84,6 +90,10 @@ export function arrange(id: ArrangementId, i: number, n: number, spacing: number
         rotation: [0, 0, 0],
       };
     }
+    case 'halo':
+      // Every sheet on the same centre, upright and facing the camera; Halo shapes of different
+      // sizes nest into rings there (a hair apart in depth, so they never fight).
+      return { position: [HALO_CENTER[0] - Math.sin(VIEW) * k * 0.02, HALO_CENTER[1], HALO_CENTER[2] - Math.cos(VIEW) * k * 0.02], rotation: [Math.PI / 2, VIEW, 0], extent: [9, 9] };
     default:
       return { position: [0, BASE_Y + k * spacing, 0], rotation: [0, 0, 0] };
   }
@@ -121,9 +131,10 @@ export function fitPoses(poses: Pose[]): Fit {
   const lo: Vec3 = [Infinity, Infinity, Infinity];
   const hi: Vec3 = [-Infinity, -Infinity, -Infinity];
   for (const pose of poses) {
-    for (const x of [-W / 2, W / 2]) {
+    const [ex, ez] = pose.extent ?? [W / 2, D / 2];
+    for (const x of [-ex, ex]) {
       for (const y of [-1.5, 1.5]) {
-        for (const z of [-D / 2, D / 2]) {
+        for (const z of [-ez, ez]) {
           const p = rotate([x, y, z], pose.rotation);
           for (let a = 0; a < 3; a++) {
             const v = p[a] + pose.position[a];
