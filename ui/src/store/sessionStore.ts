@@ -126,7 +126,30 @@ export interface Settings {
   layerCount: number;
   /** Where the sheets sit (see lib/visualization/arrangements). */
   arrangement: ArrangementId;
+  // Effects (0 = off). Hits are onsets on any visible layer; drops are found in the master.
+  /** Light flash on every hit. */
+  fxFlash: number;
+  /** Colour split (chromatic aberration) on hits. */
+  fxSplit: number;
+  /** On drops: a zoom punch, a camera jolt and a flash. */
+  fxDrop: number;
+  /** Digital glitch on drops. */
+  fxGlitch: number;
+  /** Kaleidoscope segments (0 = off). */
+  fxKaleido: number;
+  /** Mirror the frame: left onto right, top onto bottom, or both. */
+  fxMirror: MirrorMode;
+  /** Film grain. */
+  fxGrain: number;
+  /** VHS scan lines. */
+  fxScanlines: number;
+  /** Colours drift round the wheel over time and jump on drops. */
+  fxHue: number;
+  /** Sparks fly off the sheets on hits. */
+  fxSparks: number;
 }
+
+export type MirrorMode = 'off' | 'x' | 'y' | 'xy';
 
 export interface Preset {
   id: string;
@@ -240,6 +263,16 @@ export const DEFAULT_SETTINGS: Settings = {
   cameraMove: 'tour',
   layerCount: DEFAULT_LAYER_COUNT,
   arrangement: 'stack',
+  fxFlash: 0.3,
+  fxSplit: 0,
+  fxDrop: 0.5,
+  fxGlitch: 0,
+  fxKaleido: 0,
+  fxMirror: 'off',
+  fxGrain: 0,
+  fxScanlines: 0,
+  fxHue: 0,
+  fxSparks: 0,
 };
 
 const DEFAULT_SYNTHS: SynthKind[] = ['piano', 'pad', 'pluck', 'bass'];

@@ -92,6 +92,16 @@ export function CameraRig() {
     if (!c) return;
     const s = useSessionStore.getState();
     const { autoOrbit, orbitSpeed, drift, cinematic, cameraMove, vibration } = s.settings;
+    // Drops punch in and jolt the frame; the build before one pushes slowly in (Effects → Drop punch).
+    const punch = s.settings.fxDrop;
+    const cam = state.camera as THREE.PerspectiveCamera;
+    const fov = lensFov(state.size.width / Math.max(1, state.size.height)) / (1 + punch * (0.11 * frame.drop + 0.05 * frame.build));
+    if (Math.abs(cam.fov - fov) > 1e-4) {
+      cam.fov = fov;
+      cam.updateProjectionMatrix();
+    }
+    const jolt = 0.35 * punch * frame.drop * frame.drop;
+    void c.setFocalOffset(jolt * Math.sin(frame.songTime * 41), 0.6 * jolt * Math.sin(frame.songTime * 33 + 1.3), 0, false);
     const rendering = s.rendering !== null;
     const move = s.rendering ? s.rendering.camera : cinematic ? cameraMove : 'current';
 

@@ -15,7 +15,7 @@ import type { ObjectEdit, SceneObject } from '../../lib/visualization/sceneObjec
 import { ArrangementIcon } from './thumbnails';
 import models from '../../assets/models/models.json';
 import { useSessionStore, useVibe } from '../../store/sessionStore';
-import type { SoundtrackChoice } from '../../store/sessionStore';
+import type { MirrorMode, SoundtrackChoice } from '../../store/sessionStore';
 import { IconButton, Section, Segmented, Slider, Toggle } from './controls';
 import { renderVideo, resolveSoundtrack, startRecording, stopRecording } from './recording';
 import { chooseExportFolder, openExportFolder, openUrl, setMode } from '../../lib/bridge/native';
@@ -527,6 +527,41 @@ function CaptureRow() {
   );
 }
 
+const KALEIDO = [
+  { value: '0', label: 'Off' },
+  { value: '3', label: '3' },
+  { value: '4', label: '4' },
+  { value: '6', label: '6' },
+  { value: '8', label: '8' },
+];
+const MIRROR: { value: MirrorMode; label: string; hint: string }[] = [
+  { value: 'off', label: 'Off', hint: 'No mirroring' },
+  { value: 'x', label: 'Sides', hint: 'The left half mirrored onto the right' },
+  { value: 'y', label: 'Top', hint: 'The top half mirrored onto the bottom' },
+  { value: 'xy', label: 'Four', hint: 'One quarter mirrored into all four' },
+];
+
+/** Effects that answer the music: hits are onsets on any visible layer, drops are found in the master. */
+function EffectsSection() {
+  const s = useSessionStore((st) => st.settings);
+  const setSettings = useSessionStore((st) => st.setSettings);
+  return (
+    <Section title="Effects" sub="Hit by the music.">
+      <Slider label="Hit flash" value={s.fxFlash} min={0} max={1} onChange={(v) => setSettings({ fxFlash: v })} format={pct} hint="A flash of light on every hit (kick, snare, note)" />
+      <Slider label="Colour split" value={s.fxSplit} min={0} max={1} onChange={(v) => setSettings({ fxSplit: v })} format={pct} hint="Red and blue pull apart on hits and drops" />
+      <Slider label="Drop punch" value={s.fxDrop} min={0} max={1} onChange={(v) => setSettings({ fxDrop: v })} format={pct} hint="When the song drops: a zoom punch, a jolt and a flash; the build before it pushes slowly in" />
+      <Slider label="Glitch" value={s.fxGlitch} min={0} max={1} onChange={(v) => setSettings({ fxGlitch: v })} format={pct} hint="Digital glitches on drops and the hardest hits" />
+      <Slider label="Sparks" value={s.fxSparks} min={0} max={1} onChange={(v) => setSettings({ fxSparks: v })} format={pct} hint="Sparks fly off the sheets on hits" />
+      <Slider label="Colour drift" value={s.fxHue} min={0} max={1} onChange={(v) => setSettings({ fxHue: v })} format={pct} hint="Colours drift round the wheel and jump on drops" />
+      <Slider label="Film grain" value={s.fxGrain} min={0} max={1} onChange={(v) => setSettings({ fxGrain: v })} format={pct} />
+      <Slider label="VHS lines" value={s.fxScanlines} min={0} max={1} onChange={(v) => setSettings({ fxScanlines: v })} format={pct} />
+      <Segmented label="Kaleidoscope" value={String(s.fxKaleido)} onChange={(v) => setSettings({ fxKaleido: Number(v) })} options={KALEIDO} />
+      <Segmented label="Mirror" value={s.fxMirror} onChange={(fxMirror) => setSettings({ fxMirror })} options={MIRROR} />
+      <p className="small">Hits come from every visible layer. Drops are found in the master recording (or the first audio layer), so play the song through once to find them all.</p>
+    </Section>
+  );
+}
+
 const TABS = [
   { value: 'vibe', label: 'Vibe' },
   { value: 'scene', label: 'Scene' },
@@ -575,6 +610,8 @@ export function SettingsPanel() {
                 <Toggle label="Layer labels" checked={s.labels} onChange={(v) => setSettings({ labels: v })} hint="“01 - Name” beside each sheet; included in PNG, render and recording" />
               </div>
             </Section>
+
+            <EffectsSection />
 
             <ObjectsSection />
 

@@ -3,14 +3,13 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import type { RootState } from '@react-three/fiber';
 import type { QualityLevel } from '../../types';
 import { PerformanceMonitor } from '@react-three/drei';
-import { Bloom, EffectComposer, ToneMapping, Vignette } from '@react-three/postprocessing';
-import { ToneMappingMode } from 'postprocessing';
 import { engine } from '../../lib/audio/playbackEngine';
 import { advanceFrame, frame } from '../../lib/visualization/viewState';
 import { beatAt, envelopeAt } from '../../lib/audio/rhythm';
 import { saveBlob, timestampedName } from '../../lib/export/capture';
 import { capturedBassAt, masterBass } from '../../lib/bridge/link';
-import { allFields, setMaxTextureSize } from '../../lib/visualization/audioField';
+import { allFields, getField, setMaxTextureSize } from '../../lib/visualization/audioField';
+import { analyse, dropStateAt } from '../../lib/visualization/musicEvents';
 import { QUALITY, qualityLevel, useSessionStore, useVibe } from '../../store/sessionStore';
 import { MAX_LAYERS } from '../../types';
 import { Atmosphere } from './Atmosphere';
@@ -18,6 +17,7 @@ import { CameraRig, DEFAULT_CAMERA } from './CameraRig';
 import { Landscape } from './Landscape';
 import { Props } from './Props';
 import { TerrainStack } from './TerrainLayer';
+import { PostFx } from './PostFx';
 
 let canvasEl: HTMLCanvasElement | null = null;
 const frameTaps = new Set<() => void>();
@@ -74,8 +74,24 @@ function FrameDriver() {
         (s.audio?.status === 'ready' ? envelopeAt(s.audio.bass, frame.songTime - s.audio.offset) : envelopeAt(s.timeline.bass, frame.songTime));
     }
     frame.bass += ((live ? level : 0) - frame.bass) * (1 - Math.exp(-step * 40));
+    // Hits gathered by the sheets last frame; drops and builds from the song's spectrogram.
+    frame.hit = live ? frame.hitAcc : 0;
+    frame.hitAcc = 0;
+    const drops = live ? dropTimes(s.timeline.audioKeys) : [];
+    const d = dropStateAt(drops, frame.songTime);
+    frame.drop = d.hit;
+    frame.build = d.build;
   }, -1);
   return null;
+}
+
+/** Drops in the master (or, without one, the first audio layer with data). */
+function dropTimes(keys: (string | null)[]): number[] {
+  for (const key of ['main', ...keys]) {
+    const f = key ? getField(key) : null;
+    if (f?.hasData) return analyse(f).drops;
+  }
+  return [];
 }
 
 /** Where the playhead sits in the scrolling window: further right when only live audio is shown. */
@@ -109,20 +125,6 @@ function FrameTapper() {
   return null;
 }
 
-function Effects() {
-  const bloom = useSessionStore((s) => s.settings.bloom);
-  const level = useSessionStore(qualityLevel);
-  const vibe = useVibe();
-  return (
-    <EffectComposer multisampling={QUALITY[level].msaa} enableNormalPass={false}>
-      <Bloom mipmapBlur intensity={bloom * 0.9 * vibe.bloom} luminanceThreshold={0.26} luminanceSmoothing={0.4} radius={0.75} levels={QUALITY[level].bloomLevels} />
-      <Vignette offset={0.22} darkness={vibe.vignette} />
-      {/* Filmic for night scenes; neutral keeps paper and daylight colours true. */}
-      <ToneMapping mode={vibe.daylight ? ToneMappingMode.NEUTRAL : ToneMappingMode.ACES_FILMIC} />
-    </EffectComposer>
-  );
-}
-
 export function Scene({ fixedDpr, paused = false }: { fixedDpr?: number; paused?: boolean }) {
   const level = useSessionStore(qualityLevel);
   const vibe = useVibe();
@@ -152,7 +154,7 @@ export function Scene({ fixedDpr, paused = false }: { fixedDpr?: number; paused?
       <Props />
       <TerrainStack />
       <CameraRig />
-      <Effects />
+      <PostFx />
       <ScreenshotTaker />
       <FrameTapper />
     </Canvas>
