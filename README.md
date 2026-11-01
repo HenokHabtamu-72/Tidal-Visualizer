@@ -5,7 +5,7 @@ Put TIDAL on your master, press play, and your song grows into a landscape: time
 
 VST3 for Windows and macOS · Audio Unit for macOS · made for FL Studio, Ableton Live and Logic Pro, and works in any DAW that hosts VST3 or AU effects.
 
-![A song rendered by TIDAL](docs/media/hero.gif)
+![Six genre presets on one song, cut on the bar lines: Main Stage, Mandala, Sugar Rush, Drift Phonk, Stage Lights and Riddim Furnace](docs/media/hero.gif)
 
 ## Highlights
 
@@ -116,7 +116,7 @@ Click the palette button at the bottom right to open **Presets**. Each of the 40
 | **Hip-hop & R&B** | Dusty Crates <sub>Boom bap</sub> · Rage <sub>Trap and rage</sub> · Concrete <sub>Drill</sub> · Drift Phonk <sub>Phonk</sub> · Lo-fi Desk <sub>Lo-fi</sub> · After Hours <sub>R&B and soul</sub> |
 | **Pop** | Chart Topper <sub>Pop</sub> · Stage Lights <sub>K-pop</sub> · Bedroom Pop <sub>Indie and bedroom pop</sub> · Dance Floor <sub>Dance-pop</sub> |
 | **Rock & metal** | Arena <sub>Arena rock</sub> · Inferno <sub>Metal</sub> · Xerox <sub>Punk and grunge</sub> · Wall of Sound <sub>Shoegaze and post-rock</sub> |
-| **Chill** | Drift <sub>Ambient</sub> · Moss Garden <sub>Chillout and downtempo</sub> · Blue Note <sub>Jazz</sub> · Stillwater <sub>Meditation and sleep</sub> |
+| **Chill** | Haze <sub>Ambient</sub> · Moss Garden <sub>Chillout and downtempo</sub> · Blue Note <sub>Jazz</sub> · Stillwater <sub>Meditation and sleep</sub> |
 | **Cinematic** | Score <sub>Film score</sub> · Sonata <sub>Classical</sub> · Trailer <sub>Dark cinematic</sub> · Level Up <sub>Game music and chiptune</sub> |
 | **World** | Lagos Sun <sub>Afrobeats and amapiano</sub> · Perreo <sub>Reggaeton and Latin</sub> · Choir <sub>Gospel and choir</sub> |
 
@@ -297,7 +297,7 @@ The **Brand** tab (sliders button, bottom right) puts your release on the video.
 - **Size** and **Bass swell** set how big it is and how much it swells with the kick.
 - **Colour the layers from the artwork** picks the most striking colours from your cover for the sheets.
 
-**Title.** Type the **Artist** and **Song**. **Show** it **Intro** (it fades in, then out after about six seconds) or **Always**, and **Place** it at the bottom, centre or top. It's set in the vibe's typefaces, and on 9:16 it stays clear of the Reels and TikTok captions.
+**Title.** Type the **Artist** and **Song**, then choose **Show**: **Intro** (it fades in, then out after about six seconds) or **Always**. **Place** puts it at the bottom, centre or top. It's set in the vibe's typefaces, and on 9:16 it stays clear of the Reels and TikTok captions.
 
 **Logo.** Choose an image (a PNG with transparency works best), then set its **Corner**, **Size**, **Opacity** and **Bass pulse**.
 

@@ -187,7 +187,7 @@ const DEFS: Def[] = [
     genre: 'Electronic',
     style: 'Hyperpop',
     tagline: 'Mirrored four ways, glitching and splitting at full saturation.',
-    look: { vibe: 'synthwave', arrangement: 'petals', cameraMove: 'orbit', orbitSpeed: 0.9, fxMirror: 'xy', fxHue: 0.7, fxGlitch: 0.6, fxSplit: 0.8, fxFlash: 0.6, fxDrop: 1, fxSparks: 0.8 },
+    look: { vibe: 'synthwave', arrangement: 'petals', cameraMove: 'glide', fxMirror: 'xy', fxHue: 0.7, fxGlitch: 0.6, fxSplit: 0.8, fxFlash: 0.6, fxDrop: 1, fxSparks: 0.8 },
     sheets: all(sheet('blob', 0.9)),
   },
   // ------------------------------------------------------------------------------ bass music
@@ -377,11 +377,11 @@ const DEFS: Def[] = [
   // ------------------------------------------------------------------------------------ chill
   {
     id: 'ambient',
-    name: 'Drift',
+    name: 'Haze',
     genre: 'Chill',
     style: 'Ambient',
-    tagline: 'Petals of sea and grass, orbiting slowly in the mist.',
-    look: { vibe: 'faroe', arrangement: 'petals', cameraMove: 'orbit', orbitSpeed: 0.15, fog: 0.8, animation: 0.5, fxFlash: 0, fxDrop: 0.15, fxSparks: 0.2, vibration: 0 },
+    tagline: 'A slow glide over sea-green hills in the mist.',
+    look: { vibe: 'faroe', arrangement: 'petals', cameraMove: 'glide', fog: 0.8, animation: 0.5, fxFlash: 0, fxDrop: 0.15, fxSparks: 0.2, vibration: 0 },
     sheets: all(sheet('dome', 0.4, { motion: 0.4 })),
   },
   {
@@ -455,7 +455,7 @@ const DEFS: Def[] = [
     genre: 'World',
     style: 'Afrobeats and amapiano',
     tagline: 'Warm petals in the desert, log drums sparking.',
-    look: { vibe: 'dune', arrangement: 'petals', cameraMove: 'orbit', orbitSpeed: 0.35, fxSparks: 0.5, fxHue: 0.1, fxFlash: 0.4, fxDrop: 0.6 },
+    look: { vibe: 'dune', arrangement: 'petals', cameraMove: 'tour', fxSparks: 0.5, fxHue: 0.1, fxFlash: 0.4, fxDrop: 0.6 },
     sheets: all(sheet('dome', 0.6)),
   },
   {
