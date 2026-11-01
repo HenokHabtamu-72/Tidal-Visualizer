@@ -2189,3 +2189,41 @@ button.module-title svg {
     animation: none;
   }
 }
+
+/* Export frame preview: the Reels / TikTok areas their own interface covers on a 9:16 video. */
+.frame-guides {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  z-index: 1;
+}
+.frame-guides > div {
+  position: absolute;
+  background: repeating-linear-gradient(135deg, hsla(0, 0%, 100%, 0.07) 0 6px, transparent 6px 12px), hsla(0, 0%, 0%, 0.28);
+}
+.guide-top {
+  inset: 0 0 auto;
+  height: 11%;
+}
+.guide-bottom {
+  inset: auto 0 0;
+  height: 21%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 0 12px 10px;
+}
+.guide-bottom span {
+  color: hsla(0, 0%, 100%, 0.8);
+  font-size: 11px;
+  font-weight: 600;
+  text-align: center;
+}
+.guide-side {
+  right: 0;
+  top: 46%;
+  bottom: 21%;
+  width: 13%;
+}

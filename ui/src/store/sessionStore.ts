@@ -172,7 +172,7 @@ export interface Timeline {
   bass: Float32Array;
 }
 
-export type CaptureSize = 'viewport' | '1080p' | '720p';
+export type CaptureSize = 'viewport' | '2160p' | '1080p' | '720p';
 
 export interface RecordingState {
   startedAt: number;
@@ -352,6 +352,10 @@ interface SessionState {
   layersOpen: boolean;
   settingsOpen: boolean;
   settingsTab: 'vibe' | 'scene' | 'export';
+  /** The video frame chosen in Export; the view takes its shape while Export is open. */
+  exportAspect: Aspect;
+  /** Show the chosen video frame (and the Reels / TikTok safe areas) while Export is open. */
+  framePreview: boolean;
   helpOpen: boolean;
   expandedLayer: number | null;
   toast: { text: string; kind: 'info' | 'error'; action?: ToastAction } | null;
@@ -426,7 +430,7 @@ interface SessionState {
   deletePreset: (id: string) => void;
   resetDefaults: () => void;
 
-  setUi: (patch: Partial<Pick<SessionState, 'uiVisible' | 'layersOpen' | 'settingsOpen' | 'settingsTab' | 'helpOpen' | 'expandedLayer' | 'recording'>>) => void;
+  setUi: (patch: Partial<Pick<SessionState, 'uiVisible' | 'layersOpen' | 'settingsOpen' | 'settingsTab' | 'helpOpen' | 'expandedLayer' | 'recording' | 'exportAspect' | 'framePreview'>>) => void;
   showToast: (text: string, kind?: 'info' | 'error', action?: ToastAction) => void;
   resetCamera: () => void;
   takeScreenshot: () => void;
@@ -587,6 +591,8 @@ export const useSessionStore = create<SessionState>()((set, get) => {
     layersOpen: true,
     settingsOpen: false,
     settingsTab: 'vibe',
+    exportAspect: '16:9',
+    framePreview: true,
     helpOpen: false,
     expandedLayer: null,
     toast: null,

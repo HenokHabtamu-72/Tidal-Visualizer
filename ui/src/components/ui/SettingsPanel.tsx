@@ -4,7 +4,9 @@ import { motion } from 'framer-motion';
 import { Camera, Circle, Eye, EyeOff, FolderOpen, Radio, RotateCcw, Save, Square, Trash, X } from 'lucide-react';
 import type { Quality } from '../../types';
 import { supportedVideoFormats, videoSize } from '../../lib/export/capture';
-import type { Aspect } from '../../lib/export/capture';
+import type { Aspect, VideoSize } from '../../lib/export/capture';
+import { getField } from '../../lib/visualization/audioField';
+import { analyse, bestWindow } from '../../lib/visualization/musicEvents';
 import { summarizeTempo } from '../../lib/midi/timeline';
 import { formatTime } from '../../lib/format';
 import { VIBES } from '../../lib/visualization/vibes';
@@ -215,29 +217,68 @@ function ExportFolder() {
   );
 }
 
+const FRAMES: { value: Aspect; label: string; hint: string }[] = [
+  { value: '16:9', label: '16:9', hint: 'Wide, for screens and YouTube' },
+  { value: '9:16', label: '9:16', hint: 'Vertical, for Reels, Shorts and TikTok' },
+  { value: '4:5', label: '4:5', hint: 'Portrait feed post: the tallest Instagram allows in the feed' },
+  { value: '1:1', label: '1:1', hint: 'Square feed post' },
+];
+
+/** Clip lengths (seconds); 0 = the whole song. */
+const LENGTHS = [
+  { value: '0', label: 'Song', hint: 'The whole song' },
+  { value: '15', label: '15 s', hint: 'A 15-second clip' },
+  { value: '30', label: '30 s', hint: 'A 30-second clip' },
+  { value: '60', label: '60 s', hint: 'A 60-second clip' },
+];
+
+/** The song's drops and its most intense stretch, from the master (or the first audio layer). */
+function songMoments(clip: number, bpm: number) {
+  const s = useSessionStore.getState();
+  for (const key of ['main', ...s.timeline.audioKeys]) {
+    const f = key ? getField(key) : null;
+    if (!f?.hasData) continue;
+    const { energy, drops } = analyse(f);
+    return { best: clip > 0 ? bestWindow(energy, clip, bpm) : 0, drops };
+  }
+  return { best: 0, drops: [] as number[] };
+}
+
 function ExportSection() {
   const formats = useMemo(supportedVideoFormats, []);
   const canRender = typeof VideoEncoder !== 'undefined';
   const recording = useSessionStore((s) => s.recording);
   const duration = useSessionStore((s) => s.timeline.duration);
+  const bpm = useSessionStore((s) => s.timeline.bpm);
   const hostDriven = useSessionStore((s) => s.hostDriven);
   const choice = useSessionStore((s) => s.soundtrack);
   const takeScreenshot = useSessionStore((s) => s.takeScreenshot);
   const cameraMove = useSessionStore((s) => s.settings.cameraMove);
+  const aspect = useSessionStore((s) => s.exportAspect);
+  const framePreview = useSessionStore((s) => s.framePreview);
+  const setUi = useSessionStore((s) => s.setUi);
   const [mode, setMode] = useState<'render' | 'live'>(canRender ? 'render' : 'live');
-  const [aspect, setAspect] = useState<Aspect>('16:9');
-  const [renderSize, setRenderSize] = useState<'1080p' | '720p'>('1080p');
+  const [renderSize, setRenderSize] = useState<VideoSize>('1080p');
   const [size, setSize] = useState<'viewport' | '1080p' | '720p'>('1080p');
-  // A 9:16 recording needs a fixed size; the window itself is (almost always) landscape.
-  const liveSize = aspect === '9:16' && size === 'viewport' ? '1080p' : size;
-  const dims = (v: '1080p' | '720p') => Object.values(videoSize(v, aspect)).join('×');
+  // Only a wide video can be the window itself; other frames record at a fixed size.
+  const liveSize = aspect !== '16:9' && size === 'viewport' ? '1080p' : size;
+  const dims = (v: VideoSize) => Object.values(videoSize(v, aspect)).join('×');
   const [fps, setFps] = useState('60');
   const [format, setFormat] = useState(formats[0]?.mime ?? '');
   const [fromStart, setFromStart] = useState(true);
   const [withAudio, setWithAudio] = useState(true);
+  const [clip, setClip] = useState(0);
+  const [clipStart, setClipStart] = useState<number | null>(null);
   const chosen = formats.find((f) => f.mime === format) ?? formats[0];
   const resolved = resolveSoundtrack(choice);
   const soundLabel = resolved === 'master' ? ' + master' : resolved === 'file' ? ' + your audio' : resolved === 'synth' ? ' + synth audio' : '';
+  const moments = useMemo(() => songMoments(clip, bpm), [clip, bpm, duration]);
+  const bar = 240 / Math.min(300, Math.max(30, bpm || 120));
+  const latest = Math.max(0, duration - clip);
+  const start = clip > 0 ? Math.min(latest, clipStart ?? moments.best) : 0;
+  const length = clip > 0 ? Math.min(clip, duration + 1 - start) : duration + 1;
+  // The build leading into a drop belongs in the clip: start two bars before it.
+  const fromDrop = moments.drops.find((d) => d > 2 * bar + 1) ?? moments.drops[0];
 
   return (
     <Section title="Export" sub="Labels included.">
@@ -255,30 +296,52 @@ function ExportSection() {
           ]}
         />
       )}
-      <Segmented
-        label="Frame"
-        value={aspect}
-        onChange={setAspect}
-        options={[
-          { value: '16:9', label: '16:9 wide', hint: 'Landscape, for screens and YouTube' },
-          { value: '9:16', label: '9:16 vertical', hint: 'Portrait, for phones: Reels, Shorts, TikTok' },
-        ]}
-      />
+      <Segmented label="Frame" value={aspect} onChange={(exportAspect) => setUi({ exportAspect })} options={FRAMES} />
+      <Toggle label="Preview the frame here" checked={framePreview} onChange={(v) => setUi({ framePreview: v })} hint="While Export is open, the view takes the video's shape (with the Reels and TikTok button areas on 9:16)" />
       <CameraMoveField label="Camera" />
       <VibrationSlider />
       {mode === 'render' ? (
         <>
           <SoundtrackField />
           <div className="grid-2">
-            <Segmented label="Size" value={renderSize} onChange={setRenderSize} options={[{ value: '1080p', label: dims('1080p') }, { value: '720p', label: dims('720p') }]} />
+            <Segmented label="Size" value={renderSize} onChange={setRenderSize} options={[{ value: '2160p', label: '4K', hint: dims('2160p') }, { value: '1080p', label: dims('1080p') }, { value: '720p', label: dims('720p') }]} />
             <Segmented label="FPS" value={fps} onChange={setFps} options={[{ value: '30', label: '30' }, { value: '60', label: '60' }]} />
           </div>
-          <button type="button" className="btn wide primary" onClick={() => void renderVideo({ size: renderSize, aspect, fps: Number(fps), camera: cameraMove, soundtrack: choice })}>
-            <Circle size={12} /> Render video ({formatTime(duration + 1)}){soundLabel}
+          <Segmented
+            label="Length"
+            value={String(clip)}
+            onChange={(v) => {
+              setClip(Number(v));
+              setClipStart(null);
+            }}
+            options={LENGTHS}
+          />
+          {clip > 0 && (
+            <>
+              <Slider label="Starts at" value={start} min={0} max={Math.max(0.01, latest)} step={0.01} onChange={(v) => setClipStart(Math.round(v / bar) * bar)} format={(v) => formatTime(v)} hint="Snaps to the bar lines" />
+              <div className="row-actions">
+                <button type="button" className="text-btn" onClick={() => setClipStart(moments.best)} title="The fullest-sounding stretch of the song">
+                  Best part
+                </button>
+                <button type="button" className="text-btn" disabled={fromDrop === undefined} onClick={() => fromDrop !== undefined && setClipStart(Math.max(0, fromDrop - 2 * bar))} title="Two bars of build, then the drop">
+                  From the drop
+                </button>
+                <span className="small">
+                  {formatTime(start)}–{formatTime(start + length)}
+                </span>
+              </div>
+            </>
+          )}
+          <button
+            type="button"
+            className="btn wide primary"
+            onClick={() => void renderVideo({ size: renderSize, aspect, fps: Number(fps), camera: cameraMove, soundtrack: choice, start, length: clip > 0 ? length : undefined })}
+          >
+            <Circle size={12} /> Render {clip > 0 ? `${clip} s clip` : `video (${formatTime(duration + 1)})`}
+            {soundLabel}
           </button>
           <p className="small">
-            Draws every frame at exact timing and saves an MP4. Smooth even on a slow laptop; slower machines just take longer. Captured audio layers play back exactly as
-            recorded.
+            Draws every frame at exact timing and saves an MP4. Smooth even on a slow laptop; slower machines just take longer{renderSize === '2160p' ? ', and 4K takes about four times as long as 1080p' : ''}.
           </p>
         </>
       ) : !canRender && formats.length === 0 ? (

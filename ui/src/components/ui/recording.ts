@@ -101,21 +101,22 @@ function fitTo(buffer: AudioBuffer, duration: number, offset = 0): AudioBuffer {
   return out;
 }
 
-/** The video's sound: the master as recorded, your file at its offset, the synth voices, or none. */
-async function soundtrack(choice: Exclude<SoundtrackChoice, 'auto'>, duration: number): Promise<AudioBuffer | null> {
+/** The video's sound from song time `start`: the master as recorded, your file at its offset, the synth voices, or none. */
+async function soundtrack(choice: Exclude<SoundtrackChoice, 'auto'>, start: number, duration: number): Promise<AudioBuffer | null> {
   const s = useSessionStore.getState();
   if (choice === 'master') {
     const pcm = await fetchPcm('main');
-    return pcm ? fitTo(pcm, duration) : null;
+    return pcm ? fitTo(pcm, duration, -start) : null;
   }
   if (choice === 'file') {
     const pcm = await fetchPcm('soundtrack');
-    return pcm ? fitTo(pcm, duration, s.audio?.offset ?? 0) : null;
+    return pcm ? fitTo(pcm, duration, (s.audio?.offset ?? 0) - start) : null;
   }
   if (choice === 'synth') {
     const kinds = s.layers.map((l) => l.synth);
     const muted = s.slots.map((slot) => slot.muted);
-    return renderSynthsOffline(s.timeline.tracks, kinds, muted, duration);
+    const synth = await renderSynthsOffline(s.timeline.tracks, kinds, muted, start + duration);
+    return synth && start > 0 ? fitTo(synth, duration, -start) : synth;
   }
   return null;
 }
@@ -137,6 +138,9 @@ export interface RenderOptions {
   fps: number;
   camera: CameraMove;
   soundtrack: SoundtrackChoice;
+  /** A clip: song time to start at, and its length in seconds (otherwise the whole song). */
+  start?: number;
+  length?: number;
   /** For the self-test: render only this many seconds and delete the file afterwards. */
   testSeconds?: number;
 }
@@ -161,7 +165,8 @@ export async function renderVideo(o: RenderOptions): Promise<{ ok: boolean; path
   cancelRequested = false;
   engine.pause();
   const song = engine.getDuration();
-  const duration = o.testSeconds ?? song + RENDER_TAIL;
+  const start = Math.max(0, Math.min(o.start ?? 0, Math.max(0, song - 0.5)));
+  const duration = o.testSeconds ?? Math.min(o.length ?? Infinity, song + RENDER_TAIL - start);
   const total = Math.ceil(duration * o.fps);
   const startedAt = performance.now();
   const progress = (phase: RenderState['phase'], frame = 0) =>
@@ -175,7 +180,7 @@ export async function renderVideo(o: RenderOptions): Promise<{ ok: boolean; path
     // Everything captured so far, complete, before the first frame.
     await reloadLiveFields();
     const choice = resolveSoundtrack(o.soundtrack);
-    const audioBuffer = await soundtrack(choice, duration);
+    const audioBuffer = await soundtrack(choice, start, duration);
     // Wait for the canvas to take the export size (and Ultra quality) before encoding starts.
     const canvas = getSceneCanvas();
     const sized = () => canvas && canvas.width === want.width && canvas.height === want.height;
@@ -208,12 +213,12 @@ export async function renderVideo(o: RenderOptions): Promise<{ ok: boolean; path
     }
 
     progress('frames');
-    snapViewTo(0);
+    snapViewTo(start);
     const t0 = root.clock.elapsedTime;
     for (let i = 0; i < total; i++) {
       if (cancelRequested) throw new Error('cancelled');
       const time = i / o.fps;
-      engine.setManualTime(Math.min(time, song - 1e-3)); // the tail holds the final state
+      engine.setManualTime(Math.min(start + time, song - 1e-3)); // the tail holds the final state
       root.advance(t0 + time + 1 / o.fps, true);
       await video.add(time, 1 / o.fps); // captures the canvas synchronously, then waits for the encoder
       if (i % 10 === 0) {
