@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { defaultViewFor, fromReference } from './arrangements';
-import type { LayoutFit } from './arrangements';
+import { defaultViewFor, fromReference, rotate } from './arrangements';
+import type { LayoutFit, Pose, Vec3 } from './arrangements';
 
 /**
  * The cinematic camera: a looping tour of keyframed shots around the stack and the scenery, as
@@ -36,12 +36,13 @@ export function cinematicShot(t: number, bpm: number, position: THREE.Vector3, t
 }
 
 /** The camera moves for renders, recordings and live playback ('current' keeps your own view). */
-export type CameraMove = 'tour' | 'orbit' | 'zoom' | 'current';
+export type CameraMove = 'tour' | 'orbit' | 'zoom' | 'glide' | 'current';
 
 export const CAMERA_MOVES: { id: CameraMove; label: string; hint: string }[] = [
   { id: 'tour', label: 'Tour', hint: 'Cinematic tour: keyframed shots round the sheets and the scenery, moving on the bar lines' },
   { id: 'orbit', label: 'Orbit', hint: 'Circles the sheets at a steady pace' },
   { id: 'zoom', label: 'Zoom out', hint: 'Starts close in on the sheets and pulls back to the whole scene' },
+  { id: 'glide', label: 'Glide', hint: 'Skims low over the top sheet at the playhead, looking back along the music as it flows away' },
   { id: 'current', label: 'Your view', hint: 'Keeps your camera, with drift and auto orbit' },
 ];
 
@@ -82,9 +83,27 @@ export function zoomShot(t: number, duration: number, view: View, focus: [number
 
 const span = (v: View) => Math.hypot(v.position[0] - v.target[0], v.position[1] - v.target[1], v.position[2] - v.target[2]);
 
+/**
+ * Glide: low over the top sheet, just ahead of the playhead, looking back along the time axis at the
+ * terrain flowing away, with a slow sway. `playheadX` is the playhead's position along the sheet
+ * (−W/2…W/2) and `pose` the sheet's arrangement pose.
+ */
+export function glideShot(pose: Pose, playheadX: number, t: number, position: THREE.Vector3, target: THREE.Vector3): void {
+  const sway = Math.sin(t * 0.31) * 1.1;
+  const lift = 1.9 + 0.35 * Math.sin(t * 0.47 + 1);
+  const eye: Vec3 = [playheadX + 2.4, lift, 1.2 + sway];
+  const look: Vec3 = [playheadX - 6.5, 0.2, -0.6 + sway * 0.4];
+  const toWorld = (p: Vec3) => {
+    const r = rotate(p, pose.rotation);
+    return new THREE.Vector3(r[0] + pose.position[0], r[1] + pose.position[1], r[2] + pose.position[2]);
+  };
+  position.copy(toWorld(eye));
+  target.copy(toWorld(look));
+}
+
 /** Where a camera move puts the camera at song time t, for a layout and a frame shape (width / height). */
 export function cameraShot(
-  move: Exclude<CameraMove, 'current'>,
+  move: Exclude<CameraMove, 'current' | 'glide'>,
   layout: LayoutFit,
   aspect: number,
   t: number,
