@@ -5,6 +5,8 @@ Put TIDAL on your master, press play, and your song grows into a landscape: time
 
 VST3 for Windows and macOS · Audio Unit for macOS · made for FL Studio, Ableton Live and Logic Pro, and works in any DAW that hosts VST3 or AU effects.
 
+[Install TIDAL](#1-download-and-install) · [Quick start](#2-quick-start-tidal-on-the-master) · [Build from source](BUILDING.md)
+
 ![Six genre presets on one song, cut on the bar lines: Main Stage, Mandala, Sugar Rush, Drift Phonk, Stage Lights and Riddim Furnace](docs/media/hero.gif)
 
 ## Highlights
