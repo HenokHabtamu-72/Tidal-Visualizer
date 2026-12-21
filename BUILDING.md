@@ -22,7 +22,21 @@ Use CMake 3.22 or newer, Git and a C++17 toolchain. The [CMake project](plugin/C
 
 ### Windows x64
 
-Install Visual Studio 2022 with the C++ desktop tools. Set `WEBVIEW2_DIR` to the extracted Microsoft.Web.WebView2 NuGet package directory. The [build workflow](.github/workflows/build.yml) uses version 1.0.3485.44.
+Install Visual Studio 2022 with the C++ desktop tools. Use PowerShell from the repository root to place the WebView2 SDK in a local build folder. The [build workflow](.github/workflows/build.yml) uses the same version and folder layout.
+
+```powershell
+$version = '1.0.3485.44'
+$env:WEBVIEW2_DIR = Join-Path $PWD 'build-sdk'
+$package = Join-Path $env:WEBVIEW2_DIR "Microsoft.Web.WebView2.$version"
+$archive = Join-Path $env:WEBVIEW2_DIR 'webview2.zip'
+New-Item -ItemType Directory -Path $package -Force | Out-Null
+Invoke-WebRequest "https://www.nuget.org/api/v2/package/Microsoft.Web.WebView2/$version" -OutFile $archive
+Expand-Archive -LiteralPath $archive -DestinationPath $package -Force
+```
+
+If you already have the SDK, set `WEBVIEW2_DIR` to the **parent** of the versioned package folder. [JUCE’s WebView2 finder](https://github.com/juce-framework/JUCE/blob/8.0.15/extras/Build/CMake/FindWebView2.cmake) searches its immediate subfolders for a package named `Microsoft.Web.WebView2*`. The header should be at `build-sdk/Microsoft.Web.WebView2.1.0.3485.44/build/native/include/WebView2.h` with the setup above.
+
+Configure and build in the same PowerShell session.
 
 ```powershell
 cmake -S plugin -B build -G "Visual Studio 17 2022" -A x64 -DTIDAL_BUILD_TESTS=ON -DJUCE_WEBVIEW2_PACKAGE_LOCATION="$env:WEBVIEW2_DIR"
